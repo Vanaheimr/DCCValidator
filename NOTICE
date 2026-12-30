@@ -1,0 +1,9 @@
+DCC Validator
+Copyright 2026 GraphDefined GmbH
+Licensed under Apache-2.0.
+
+This application uses Vanaheimr DCC.TS, DCC.RS, COSE and MetrologicalCBOR.
+DCC.RS includes PTB DCC and D-SI schemas distributed under LGPL v3.
+See COPYING.LESSER and the notices in the embedded schemas.
+The W3C XMLDSig schema and license notice are in xmldsig-core-schema.xsd.
+Source: https://github.com/Vanaheimr/DCCValidator
