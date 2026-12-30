@@ -1,0 +1,53 @@
+name: CI
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+  workflow_call:
+    inputs:
+      nightly:
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  browser:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-26.04, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: npm
+      - run: rustup toolchain install stable --profile minimal --target wasm32-unknown-unknown
+      - run: rustup default stable
+      - run: npm ci --ignore-scripts --no-audit
+      - if: inputs.nightly
+        run: npm install --ignore-scripts --no-save --no-audit @vanaheimr/dcc@latest
+        shell: bash
+      - name: Install Chromium, Firefox and WebKit
+        shell: bash
+        run: |
+          if [[ "$RUNNER_OS" == Linux ]]; then
+            node node_modules/playwright/cli.js install --with-deps chromium firefox webkit
+          else
+            node node_modules/playwright/cli.js install chromium firefox webkit
+          fi
+      - run: npm test
+      - uses: actions/upload-artifact@v7
+        if: runner.os == 'Linux'
+        with:
+          name: DCCValidator
+          path: dist/
+          if-no-files-found: error
+          retention-days: 14

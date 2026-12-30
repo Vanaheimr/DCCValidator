@@ -1,0 +1,73 @@
+# DCC Validator
+
+[![CI](https://github.com/Vanaheimr/DCCValidator/actions/workflows/ci.yml/badge.svg)](https://github.com/Vanaheimr/DCCValidator/actions/workflows/ci.yml)
+[![Nightly](https://github.com/Vanaheimr/DCCValidator/actions/workflows/nightly.yml/badge.svg)](https://github.com/Vanaheimr/DCCValidator/actions/workflows/nightly.yml)
+[![Conformance CI](https://img.shields.io/github/actions/workflow/status/Vanaheimr/DCCConformanceTests/ci.yml?branch=master&label=Conformance%20CI)](https://github.com/Vanaheimr/DCCConformanceTests/actions/workflows/ci.yml)
+
+Compare [DCC.TS](https://github.com/Vanaheimr/DCC.TS) and
+[DCC.RS](https://github.com/Vanaheimr/DCC.RS) compiled to WebAssembly inside
+the browser. The static application supports **DCC 3.4.0-rc.4** and **D-SI 2.3.0**.
+It uses a disposable worker, same-origin resources and local schemas.
+Certificate data stays in memory unless you download an export.
+
+## Use the validator
+
+1. Open a file, drop it on the editor or paste UTF-8 XML, hex or Base64.
+   Binary inputs support mCBOR-DCC v1 and attached COSE_Sign with empty external AAD.
+   Select an example to try a reversed date, a fresh signature or a changed reading.
+2. Select **Validate** or press Ctrl+Enter. Review both columns for XSD,
+   the local 98-rule Schematron profile, signature integrity and key trust.
+   Each example signature uses a fresh ephemeral key.
+3. For an authenticated check, select **Key trust**, choose the matching algorithm
+   and paste the independent public SPKI in PEM or Base64. Select **Revalidate**.
+   The same pin must verify every signature. Do not enter a private key.
+4. Save the JSON report or compare the canonical XML and binary encodings.
+   Signed documents that cannot be re-encoded safely retain their original bytes.
+   COSE envelopes are never silently exported as unsigned documents.
+
+The report's `valid` covers agreement and the applicable document checks.
+An unsigned certificate or a valid embedded signature can pass with
+`authenticated: false`. A supplied pin is mandatory for authentication.
+A successful profile check does not establish physical correctness,
+accreditation or X.509 path validity. Inputs are limited to 8 MiB and
+worker execution to 60 seconds. English and German interfaces are available.
+
+## Build and test
+
+Use Node.js 26, npm, Git, curl, tar and stable Rust with rustup.
+The first build needs internet access for the pinned sources and tools.
+On x64 Linux and Windows the build checks the wasm-bindgen archive against
+a pinned SHA-256 digest. Elsewhere install `wasm-bindgen-cli 0.2.131` or
+set `WASM_BINDGEN` to an absolute path to the executable.
+
+```sh
+npm ci --ignore-scripts
+npm run build
+npm start
+```
+
+Open [the local app](http://127.0.0.1:4173/). To deploy, serve the contents
+of `dist/` over HTTP with the `application/wasm` MIME type. CI also provides
+that directory as the **DCCValidator** artifact.
+
+```sh
+npx playwright install chromium firefox webkit
+npm test
+```
+
+CI uses the npm lockfile. Nightly tests the latest published
+`@vanaheimr/dcc`. Both exercise the UI, downloads, key pins, signature
+mutations and network isolation in all three engines on Linux and Windows.
+
+## Rust source
+
+The standalone build checks out [the published R8 revision](https://github.com/Vanaheimr/DCC.RS/commit/a519509a7a48c3ed0ac4d2ce9d50db7887d66b03)
+under `.build/` and applies [the R9 source changes](vendor/dcc-rs.patch).
+This bootstrap keeps the initial checkout buildable before R9 is published.
+Once R9 is available, replace the bootstrap with its published commit.
+Set `DCC_RS_DIR` to a local R9 checkout to test it directly.
+Compiled WebAssembly is generated during the build.
+
+## License
+
+[Apache-2.0](LICENSE). See [NOTICE](NOTICE) for schema and dependency notices.

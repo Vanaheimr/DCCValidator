@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <meta
+            http-equiv="Content-Security-Policy"
+            content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; connect-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'"
+        />
+        <title>DCC Validator</title>
+        <link rel="icon" href="mark.svg" />
+        <link rel="stylesheet" href="styles.css" />
+        <script type="module" src="app.js"></script>
+    </head>
+    <body>
+        <header>
+            <div class="wrap bar">
+                <img alt="" src="mark.svg" width="32" height="36" /><b>DCC <span>Validator</span></b>
+                <span class="version">3.4.0-rc.4</span>
+                <span class="local"
+                    ><i data-icon="lock"></i><span data-de="Lokal im Browser">Local processing</span></span
+                >
+                <button id="lang"><i data-icon="globe"></i><span>DE</span></button>
+            </div>
+        </header>
+        <main class="wrap">
+            <section class="intro">
+                <div>
+                    <h1 data-de="Kalibrierschein prüfen">Validate a certificate</h1>
+                    <p data-de="Digitale Kalibrierscheine mit TypeScript und Rust vergleichen.">
+                        Cross-check digital calibration certificates with TypeScript and Rust.
+                    </p>
+                </div>
+                <div class="tools">
+                    <label class="picker"
+                        ><i data-icon="layers"></i><span data-de="Beispiele">Examples</span
+                        ><i data-icon="down"></i>
+                        <select id="examples" aria-label="Examples">
+                            <option value="" data-de="Beispiel laden">Load example</option>
+                            <option value="sample" data-de="Gültiger Kalibrierschein">
+                                Valid certificate
+                            </option>
+                            <option value="semantic" data-de="Vertauschte Datumsangaben">
+                                Reversed dates
+                            </option>
+                            <option value="binary">mCBOR-DCC</option>
+                            <option value="signed" data-de="Signiertes XML">Signed XML</option>
+                            <option value="cose">COSE_Sign</option>
+                            <option value="changed" data-de="Geänderter Messwert">Altered measurement</option>
+                        </select></label
+                    >
+                    <button id="open" class="dark">
+                        <i data-icon="file"></i><span data-de="Datei öffnen">Open file</span>
+                    </button>
+                    <input id="upload" type="file" hidden />
+                </div>
+            </section>
+            <div class="workspace">
+                <section class="card input" id="drop">
+                    <div class="heading">
+                        <i data-icon="code"></i>
+                        <h2 data-de="Eingabe">Certificate input</h2>
+                        <span id="format" class="tag">XML</span>
+                        <button id="copy" class="icon" aria-label="Copy"><i data-icon="copy"></i></button>
+                        <button id="clear" class="icon" aria-label="Clear"><i data-icon="trash"></i></button>
+                    </div>
+                    <div class="editor">
+                        <pre id="lines" aria-hidden="true"></pre>
+                        <pre id="colors" aria-hidden="true"></pre>
+                        <textarea
+                            id="source"
+                            aria-label="Certificate input"
+                            spellcheck="false"
+                            wrap="off"
+                            autocomplete="off"
+                            autocapitalize="off"
+                        ></textarea>
+                        <div class="hint" id="hint" hidden>
+                            <i data-icon="file"></i
+                            ><strong data-de="Datei ablegen oder Inhalt einfügen"
+                                >Drop a file or paste a certificate</strong
+                            ><span>XML · mCBOR-DCC · COSE_Sign</span>
+                        </div>
+                    </div>
+                    <div class="inputBar">
+                        <span id="filename"></span><small id="size"></small>
+                        <button id="run" class="primary">
+                            <i data-icon="play"></i><span data-de="Prüfen">Validate</span>
+                        </button>
+                    </div>
+                </section>
+                <section class="card results">
+                    <div class="heading">
+                        <i data-icon="checklist"></i>
+                        <h2 data-de="Prüfergebnis">Validation results</h2>
+                        <button class="icon text" disabled id="report">
+                            <i data-icon="download"></i><span data-de="Bericht">Report</span>
+                        </button>
+                    </div>
+                    <div id="banner" role="status" aria-live="polite">
+                        <div id="signal"></div>
+                        <div>
+                            <h3 id="verdict"></h3>
+                            <span id="summary"></span>
+                        </div>
+                        <svg class="wave" viewBox="0 0 112 56" fill="none" aria-hidden="true">
+                            <path
+                                d="M0 28H112M56 2V54M84 2V54M28 2V54M0 14H112M0 42H112"
+                                stroke="currentColor"
+                                opacity=".19"
+                            />
+                            <path
+                                d="M0 28H12C19 28 20 9 26 9S35 47 42 47 50 9 58 9 66 47 74 47 82 28 90 28H112"
+                                stroke="currentColor"
+                                stroke-width="2.3"
+                            />
+                        </svg>
+                    </div>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th data-de="Prüfung">Check</th>
+                                <th><span class="ts">TS</span>DCC.TS</th>
+                                <th><span class="rs">RS</span>Rust/Wasm</th>
+                            </tr>
+                        </thead>
+                        <tbody id="matrix"></tbody>
+                    </table>
+                    <div class="footnote"><i data-icon="info"></i><span id="context"></span></div>
+                </section>
+            </div>
+            <section class="card inspector">
+                <nav aria-label="Details">
+                    <button data-tab="overview" class="active">
+                        <i data-icon="grid"></i><span data-de="Übersicht">Overview</span>
+                    </button>
+                    <button data-tab="findings">
+                        <i data-icon="list"></i><span data-de="Befunde">Findings</span
+                        ><small id="count"></small>
+                    </button>
+                    <button data-tab="encoding">
+                        <i data-icon="code"></i><span data-de="Kodierungen">Encodings</span>
+                    </button>
+                    <button data-tab="trust">
+                        <i data-icon="key"></i><span data-de="Vertrauen">Key trust</span>
+                    </button>
+                </nav>
+                <div id="overview" class="pane"></div>
+                <div id="findings" class="pane" hidden></div>
+                <div id="encoding" class="pane" hidden>
+                    <p
+                        data-de="Exporte sind nur bei übereinstimmenden Kodierungen verfügbar. Die Originaldatei bleibt unverändert."
+                    >
+                        Exports require matching encodings. The original file stays unchanged.
+                    </p>
+                    <button id="xml"><i data-icon="download"></i>XML</button>
+                    <button id="binary"><i data-icon="download"></i>mCBOR-DCC</button>
+                    <pre id="hex"></pre>
+                </div>
+                <div id="trust" class="pane" hidden>
+                    <p
+                        data-de="Öffentlichen Schlüssel aus unabhängiger Quelle als SPKI (PEM oder Base64) einfügen. Gilt für alle Signaturen. Keine Zertifikatskettenprüfung."
+                    >
+                        Supply an independent public key as SPKI (PEM or Base64) for all signatures.
+                        Certificate chains are not validated.
+                    </p>
+                    <label
+                        ><span data-de="Verfahren">Algorithm</span>
+                        <select id="algorithm">
+                            <option>ed25519</option>
+                            <option>ed448</option>
+                            <option>p256</option>
+                            <option>p384</option>
+                            <option>p521</option>
+                            <option>ml-dsa-44</option>
+                            <option>ml-dsa-65</option>
+                            <option>ml-dsa-87</option>
+                            <option>mldsa44-ed25519-sha512</option>
+                        </select></label
+                    >
+                    <textarea
+                        id="pin"
+                        aria-label="SPKI"
+                        spellcheck="false"
+                        autocomplete="off"
+                        placeholder="-----BEGIN PUBLIC KEY-----"
+                    ></textarea>
+                    <button id="apply" data-de="Erneut prüfen">Revalidate</button>
+                </div>
+            </section>
+            <footer>
+                <span>DCC 3.4.0-rc.4 &nbsp; / &nbsp; D-SI 2.3.0</span
+                ><span data-de="Keine Uploads · Keine Speicherung">No uploads · No storage</span>
+            </footer>
+            <div id="toast" role="status" hidden></div>
+        </main>
+    </body>
+</html>

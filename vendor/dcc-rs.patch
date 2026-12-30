@@ -186,10 +186,10 @@ index 0000000..3af0c13
 +    join(dir, target, 'release', 'vanaheimr_dcc.wasm'));
 diff --git a/src/wasm.rs b/src/wasm.rs
 new file mode 100644
-index 0000000..fd4894f
+index 0000000..ddf3153
 --- /dev/null
 +++ b/src/wasm.rs
-@@ -0,0 +1,183 @@
+@@ -0,0 +1,194 @@
 +//! Browser bindings for the pinned DCC profile.
 +use crate::{
 +    mcbor::McborDocument,
@@ -202,6 +202,17 @@ index 0000000..fd4894f
 +
 +fn error(e: crate::Error) -> JsError {
 +    JsError::new(&e.to_string())
++}
++
++/// Count direct XMLDSig blocks after bounded XML parsing, independently of XSD.
++#[wasm_bindgen(js_name = xmlSignatureCount)]
++pub fn xml_signature_count(source: &str) -> Result<usize, JsError> {
++    let doc = crate::certificate::document(source, crate::Limits::default()).map_err(error)?;
++    Ok(doc
++        .root_element()
++        .children()
++        .filter(|n| n.has_tag_name(("http://www.w3.org/2000/09/xmldsig#", "Signature")))
++        .count())
 +}
 +
 +#[wasm_bindgen(js_name = validateXml)]

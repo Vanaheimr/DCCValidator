@@ -1,0 +1,14 @@
+name: Nightly
+on:
+  schedule:
+    - cron: '43 3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  current:
+    uses: ./.github/workflows/ci.yml
+    with:
+      nightly: true

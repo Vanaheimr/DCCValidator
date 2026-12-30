@@ -1,0 +1,23 @@
+{
+  "name": "dcc-validator",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "license": "Apache-2.0",
+  "repository": "github:Vanaheimr/DCCValidator",
+  "engines": {
+    "node": ">=24.11.0"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "start": "node scripts/serve.mjs",
+    "test": "npm run build && node tests/browser.mjs"
+  },
+  "dependencies": {
+    "@vanaheimr/dcc": "0.7.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "playwright": "1.66.1"
+  }
+}
