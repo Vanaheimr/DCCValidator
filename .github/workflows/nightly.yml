@@ -9,6 +9,6 @@ permissions:
 
 jobs:
   current:
-    uses: ./.github/workflows/ci.yml
+    uses: ./.github/workflows/browser.yml
     with:
       nightly: true

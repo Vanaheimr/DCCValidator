@@ -1,5 +1,7 @@
 # DCC Validator
 
+**[Open DCC Validator in your browser](https://vanaheimr.github.io/DCCValidator/)**
+
 [![CI](https://github.com/Vanaheimr/DCCValidator/actions/workflows/ci.yml/badge.svg)](https://github.com/Vanaheimr/DCCValidator/actions/workflows/ci.yml)
 [![Nightly](https://github.com/Vanaheimr/DCCValidator/actions/workflows/nightly.yml/badge.svg)](https://github.com/Vanaheimr/DCCValidator/actions/workflows/nightly.yml)
 [![Conformance CI](https://img.shields.io/github/actions/workflow/status/Vanaheimr/DCCConformanceTests/ci.yml?branch=master&label=Conformance%20CI)](https://github.com/Vanaheimr/DCCConformanceTests/actions/workflows/ci.yml)
@@ -49,6 +51,8 @@ npm start
 Open [the local app](http://127.0.0.1:4173/). To deploy, serve the contents
 of `dist/` over HTTP with the `application/wasm` MIME type. CI also provides
 that directory as the **DCCValidator** artifact.
+On pushes to `master`, CI publishes the tested Linux build to GitHub Pages
+after the browser tests pass on both Linux and Windows.
 
 ```sh
 npx playwright install chromium firefox webkit
@@ -61,11 +65,8 @@ mutations and network isolation in all three engines on Linux and Windows.
 
 ## Rust source
 
-The standalone build checks out [the published R8 revision](https://github.com/Vanaheimr/DCC.RS/commit/a519509a7a48c3ed0ac4d2ce9d50db7887d66b03)
-under `.build/` and applies [the R9 source changes](vendor/dcc-rs.patch).
-This bootstrap keeps the initial checkout buildable before R9 is published.
-Once R9 is available, replace the bootstrap with its published commit.
-Set `DCC_RS_DIR` to a local R9 checkout to test it directly.
+The standalone build checks out [the pinned DCC.RS revision](https://github.com/Vanaheimr/DCC.RS/commit/a32b51ee11e57fa92e16e54afb7ef1333ba991c4)
+under `.build/`. Set `DCC_RS_DIR` to test a local DCC.RS checkout directly.
 Compiled WebAssembly is generated during the build.
 
 ## License
