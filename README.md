@@ -39,7 +39,7 @@ worker execution to 60 seconds. English and German interfaces are available.
 Use Node.js 26, npm, Git, curl, tar and stable Rust with rustup.
 The first build needs internet access for the pinned sources and tools.
 On x64 Linux and Windows the build checks the wasm-bindgen archive against
-a pinned SHA-256 digest. Elsewhere install `wasm-bindgen-cli 0.2.131` or
+a pinned SHA-256 digest. Elsewhere install `wasm-bindgen-cli 0.2.132` or
 set `WASM_BINDGEN` to an absolute path to the executable.
 
 ```sh
@@ -65,7 +65,7 @@ mutations and network isolation in all three engines on Linux and Windows.
 
 ## Rust source
 
-The standalone build checks out [the pinned DCC.RS revision](https://github.com/Vanaheimr/DCC.RS/commit/a32b51ee11e57fa92e16e54afb7ef1333ba991c4)
+The standalone build checks out [the pinned DCC.RS revision](https://github.com/Vanaheimr/DCC.RS/commit/17fd380f4e9cdb406604f9929cb3417e5498d254)
 under `.build/`. Set `DCC_RS_DIR` to test a local DCC.RS checkout directly.
 Compiled WebAssembly is generated during the build.
 

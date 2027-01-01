@@ -4,7 +4,7 @@ import { copyFileSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
 // An explicit checkout lets the conformance suite test its own Rust revision.
-const commit = 'a32b51ee11e57fa92e16e54afb7ef1333ba991c4';
+const commit = '17fd380f4e9cdb406604f9929cb3417e5498d254';
 const rs = resolve(process.env.DCC_RS_DIR || '.build/dcc-' + commit);
 const run = (bin, ...args) => execFileSync(bin, args, { stdio: 'inherit' });
 if (!process.env.DCC_RS_DIR && !existsSync(join(rs, '.ready'))) {
