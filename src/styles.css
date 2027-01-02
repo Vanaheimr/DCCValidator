@@ -1180,7 +1180,282 @@ footer {
         gap: 4px;
         min-height: 40px;
     }
-    nav button[data-tab='comparison'] {
-        grid-column: span 2;
+}
+
+/* Measurements */
+.plotGrid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.65fr) minmax(390px, 1fr);
+}
+.plotGrid section {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+}
+.plotGrid section:only-child {
+    grid-column: 1/-1;
+}
+.chartPanel:not(:only-child) {
+    padding-right: 24px;
+}
+.matrixPanel:not(:only-child) {
+    padding-left: 24px;
+    border-left: 1px solid var(--line);
+}
+.plotGrid h3 {
+    font-size: 21px;
+    letter-spacing: -0.4px;
+}
+.plotGrid h3 small {
+    font-size: 13px;
+    font-weight: 450;
+    margin-left: 12px;
+    color: var(--muted);
+    letter-spacing: 0;
+}
+.plotTools,
+.plotTools label,
+.zoom,
+.plotInfo,
+.scaleBar {
+    display: flex;
+    align-items: center;
+}
+.plotTools,
+.plotInfo {
+    flex-wrap: wrap;
+    gap: 10px;
+}
+.plotGrid :is(select, button:not(.link)) {
+    min-height: 36px;
+    font-size: 13px;
+    padding: 0 10px;
+    border-radius: 6px;
+}
+.plotGrid select {
+    max-width: 100%;
+    min-width: 0;
+}
+.plotTools select {
+    max-width: min(100%, 210px);
+}
+.plotTools label {
+    font-size: 14px;
+    cursor: pointer;
+    gap: 5px;
+}
+.plotTools input,
+#pointIndex {
+    accent-color: var(--teal);
+    cursor: pointer;
+}
+.plotTools input {
+    width: 17px;
+    height: 17px;
+}
+.zoom {
+    gap: 7px;
+    margin-left: auto;
+}
+.zoom svg {
+    width: 19px;
+    height: 19px;
+}
+.plotArea {
+    width: 100%;
+    min-width: 0;
+    margin: auto 0;
+}
+.plotArea svg {
+    display: block;
+    width: 100%;
+    height: auto;
+}
+.plotArea text {
+    text-anchor: middle;
+    fill: var(--ink);
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+}
+.plotArea text[text-anchor='end'] {
+    text-anchor: end;
+}
+.gridLine {
+    stroke: #d2e0e8;
+}
+.axisLine {
+    stroke: #637c89;
+}
+.cursorLine {
+    stroke: #6f9495;
+    stroke-dasharray: 4 4;
+}
+.seriesLine,
+.whisker,
+.activeDot {
+    stroke: var(--teal);
+    fill: none;
+    stroke-width: 1.6;
+}
+.seriesLine {
+    stroke-width: 2.4;
+}
+.dot {
+    cursor: pointer;
+    fill: var(--teal);
+    stroke: transparent;
+    stroke-width: 9px;
+}
+.dot:hover {
+    stroke: #00847633;
+}
+.activeDot {
+    fill: white;
+    pointer-events: none;
+}
+#pointIndex {
+    width: 100%;
+    height: 13px;
+    margin: 0;
+}
+.plotInfo {
+    min-height: 48px;
+    padding: 9px 13px;
+    background: #eaf4fb;
+    border-radius: 7px;
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+    margin-top: auto;
+}
+.plotInfo span + span {
+    border-left: 1px solid #becfdc;
+    padding-left: 10px;
+}
+.plotInfo button {
+    margin-left: auto;
+}
+.matrixPanel .plotTools {
+    gap: 0;
+    row-gap: 6px;
+}
+.plotGrid .plotTools .switchPlot:first-child {
+    border-radius: 6px 0 0 6px;
+}
+.plotGrid .plotTools .switchPlot:nth-child(2) {
+    border-radius: 0 6px 6px 0;
+}
+.switchPlot[aria-pressed='true'] {
+    background: var(--teal);
+    color: white;
+    border-color: var(--teal);
+}
+.plotStatus {
+    margin-left: auto;
+    font-size: 13px;
+    color: var(--teal);
+}
+.plotStatus:not(.ok),
+.plotWarning {
+    color: #963526;
+}
+.plotNote,
+.plotWarning {
+    font-size: 13px;
+}
+.plotWarning {
+    margin-bottom: 10px;
+}
+.heatScroll {
+    overflow: auto;
+    max-height: 380px;
+}
+.heat {
+    display: grid;
+    align-items: stretch;
+    gap: 3px;
+    font-size: 13px;
+}
+.heat b {
+    display: grid;
+    place-items: center;
+    min-height: 24px;
+    background: white;
+    position: sticky;
+    left: 0;
+}
+.heat b[data-header] {
+    top: 0;
+}
+.plotGrid .heat .heatCell {
+    display: block;
+    background: color-mix(in srgb, var(--color, #c1d3dc) var(--level, 20%), white);
+    border: 0;
+    color: #051d2b;
+    border-radius: 2px;
+    min-width: 0;
+    min-height: 52px;
+    font-weight: 550;
+    font-size: 13px;
+    font-variant-numeric: tabular-nums;
+
+    padding: 3px 1px;
+}
+.heatCell:hover,
+.heatCell[aria-pressed='true'] {
+    outline: 2px solid #15374d;
+    outline-offset: -3px;
+}
+.scaleBar {
+    font-size: 12px;
+    justify-content: space-between;
+    margin: 0 3px 5px 27px;
+    background: linear-gradient(to right, #ec7022, #f8fbfb, #00988d) top / 100% 14px no-repeat;
+    padding-top: 18px;
+}
+@media (max-width: 1000px) {
+    .plotGrid {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 22px;
+    }
+    .matrixPanel:not(:only-child) {
+        border: 0;
+        border-top: 1px solid var(--line);
+        padding: 18px 0 0;
+    }
+    .chartPanel:not(:only-child) {
+        padding-right: 0;
+    }
+}
+@media (max-width: 620px) {
+    .plotGrid section {
+        gap: 12px;
+    }
+    .plotGrid h3 {
+        font-size: 19px;
+    }
+    .plotGrid .chartPanel .plotTools select {
+        max-width: 100%;
+        width: 100%;
+    }
+    .plotGrid .heat .heatCell {
+        font-size: 11px;
+        min-height: 40px;
+    }
+    .plotStatus {
+        width: 100%;
+    }
+    .plotInfo span {
+        width: 100%;
+    }
+    .plotInfo span + span {
+        padding: 0;
+        border: 0;
+    }
+    .plotInfo {
+        gap: 4px;
+    }
+    .plotArea text {
+        font-size: 11px;
     }
 }

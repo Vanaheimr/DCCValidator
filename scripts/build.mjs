@@ -18,7 +18,7 @@ if (!process.env.DCC_RS_DIR && !existsSync(join(rs, '.ready'))) {
 run(process.execPath, join(rs, 'scripts/build-wasm.mjs'), '--install');
 mkdirSync('dist', { recursive: true });
 for (const name of ['dcc_bg.wasm', 'dcc.js']) copyFileSync(join(rs, 'target/browser', name), 'dist/' + name);
-for (const name of ['index.html', 'styles.css', 'sample.xml', 'mark.svg'])
+for (const name of ['index.html', 'styles.css', 'sample.xml', 'analysis.xml', 'mark.svg'])
     copyFileSync('src/' + name, 'dist/' + name);
 await build({
     entryPoints: ['src/app.js', 'src/worker.js'],

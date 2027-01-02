@@ -11,7 +11,7 @@
   "scripts": {
     "build": "node scripts/build.mjs",
     "start": "node scripts/serve.mjs",
-    "test": "node --test tests/inspector.mjs && npm run build && node tests/browser.mjs"
+    "test": "node --test tests/inspector.mjs tests/measurements.mjs && npm run build && node tests/browser.mjs"
   },
   "dependencies": {
     "@vanaheimr/dcc": "0.7.0"

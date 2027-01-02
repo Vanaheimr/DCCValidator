@@ -10,6 +10,7 @@ import {
 import { DCCKey } from '@vanaheimr/dcc/crypto';
 import init, * as rust from './dcc.js';
 import { compare } from './comparison.js';
+import { measurements } from './measurements.js';
 import { indexDocument } from './document.js';
 
 const wasm = init();
@@ -169,7 +170,7 @@ async function run({ input, format, pin, example }) {
             format = 'mCBOR';
         } else if (example === 'semantic') input = input.replace('2026-04-15', '2026-04-13');
         else if (example === 'decimal') input = input.replace('800.00', '800,00');
-        else if (example !== 'sample') {
+        else if (example !== 'sample' && example !== 'analysis') {
             const signer = new rust.Signer('ed25519');
             try {
                 if (example === 'cose') {
@@ -207,9 +208,22 @@ async function run({ input, format, pin, example }) {
         convertible,
         comparison,
     };
+    const full = new Map();
+    const tree = a.root && (format === 'XML' || a.xml === b.xml) ? indexDocument(a.root, full) : undefined;
+    let plots;
+    if (tree && ts.xsd && rs.xsd) {
+        // A preview failure must never replace a completed verification report.
+        try {
+            plots = measurements(tree, report, full);
+        } catch {
+            plots = { series: [], matrices: [], partial: true };
+        }
+    }
     return {
         report,
-        tree: a.root && (format === 'XML' || a.xml === b.xml) ? indexDocument(a.root) : undefined,
+        tree,
+        plots,
+        analysisExample: example === 'analysis',
         xml: match ? a.xml : undefined,
         canonical: convertible ? a.canonical : undefined,
         binary: convertible ? a.bytes : undefined,

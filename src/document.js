@@ -4,7 +4,7 @@ const maxNodes = 25000;
 const maxPath = 8192;
 const lexical = (name) => (name.prefix ? name.prefix + ':' : '') + name.localName;
 
-export function indexDocument(root) {
+export function indexDocument(root, full) {
     const nodes = [];
     let truncated = false;
     function visit(element, parent, occurrence, attribute = false) {
@@ -33,6 +33,7 @@ export function indexDocument(root) {
             text: text.slice(0, 4096),
             shortened: text.length > 4096,
         };
+        if (node.shortened) full?.set(id, text);
         nodes.push(node);
         if (parent !== null) nodes[parent].children.push(id);
         if (attribute) return;

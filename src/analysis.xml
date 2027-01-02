@@ -1,0 +1,132 @@
+<dcc:digitalCalibrationCertificate xmlns:dcc="https://ptb.de/dcc" xmlns:si="https://ptb.de/si" schemaVersion="3.4.0-rc.4">
+  <dcc:reportTitle>
+    <dcc:content lang="de">Kalibrierschein</dcc:content>
+    <dcc:content lang="en">Calibration certificate</dcc:content>
+  </dcc:reportTitle>
+  <dcc:administrativeData>
+    <dcc:dccSoftware>
+      <dcc:software>
+        <dcc:name><dcc:content>Vanaheimr DCC Validator</dcc:content></dcc:name>
+        <dcc:release>v1.0</dcc:release>
+      </dcc:software>
+    </dcc:dccSoftware>
+    <dcc:coreData>
+      <dcc:countryCodeISO3166_1>DE</dcc:countryCodeISO3166_1>
+      <dcc:usedLangCodeISO639_1>de</dcc:usedLangCodeISO639_1>
+      <dcc:usedLangCodeISO639_1>en</dcc:usedLangCodeISO639_1>
+      <dcc:mandatoryLangCodeISO639_1>de</dcc:mandatoryLangCodeISO639_1>
+      <dcc:uniqueIdentifier>DCC-2026-0043</dcc:uniqueIdentifier>
+      <dcc:beginPerformanceDate>2026-04-14</dcc:beginPerformanceDate>
+      <dcc:endPerformanceDate>2026-04-15</dcc:endPerformanceDate>
+      <dcc:performanceLocation>laboratory</dcc:performanceLocation>
+    </dcc:coreData>
+    <dcc:items>
+      <dcc:item id="meter">
+        <dcc:name><dcc:content>Digital multimeter</dcc:content></dcc:name>
+        <dcc:identifications>
+          <dcc:identification>
+            <dcc:issuer>manufacturer</dcc:issuer>
+            <dcc:value>DC-000043</dcc:value>
+          </dcc:identification>
+        </dcc:identifications>
+      </dcc:item>
+    </dcc:items>
+    <dcc:calibrationLaboratory>
+      <dcc:contact>
+        <dcc:name><dcc:content>Labor für Messtechnik</dcc:content></dcc:name>
+        <dcc:location><dcc:city>Jena</dcc:city></dcc:location>
+      </dcc:contact>
+    </dcc:calibrationLaboratory>
+    <dcc:respPersons>
+      <dcc:respPerson>
+        <dcc:person><dcc:name><dcc:content>Test Engineer</dcc:content></dcc:name></dcc:person>
+      </dcc:respPerson>
+    </dcc:respPersons>
+    <dcc:customer>
+      <dcc:name><dcc:content>Example Instruments</dcc:content></dcc:name>
+      <dcc:location><dcc:city>Köln</dcc:city></dcc:location>
+    </dcc:customer>
+  </dcc:administrativeData>
+  <dcc:measurementResults>
+    <dcc:measurementResult>
+      <dcc:name><dcc:content>DC calibration</dcc:content></dcc:name>
+      <dcc:usedMethods><dcc:usedMethod><dcc:name><dcc:content>DC reference</dcc:content></dcc:name></dcc:usedMethod></dcc:usedMethods>
+      <dcc:usedSoftware><dcc:software><dcc:name><dcc:content>DC reference</dcc:content></dcc:name><dcc:release>v2.0</dcc:release></dcc:software></dcc:usedSoftware>
+      <dcc:influenceConditions><dcc:influenceCondition><dcc:name><dcc:content>DC reference</dcc:content></dcc:name></dcc:influenceCondition></dcc:influenceConditions>
+      <dcc:results>
+        <dcc:result>
+          <dcc:name><dcc:content>DC voltage measurements</dcc:content></dcc:name>
+          <dcc:data>
+            <dcc:quantity refId="meter">
+              <dcc:name><dcc:content>Voltage correction</dcc:content></dcc:name>
+              <si:realListXMLList>
+                <si:valueXMLList>-0.200 -0.100 0.050 0.270 0.400 0.360 0.220</si:valueXMLList>
+                <si:unitXMLList>\milli\volt</si:unitXMLList>
+                <si:measurementUncertaintyUnivariateXMLList>
+                  <si:coverageIntervalMUXMLList>
+                    <si:valueStandardMUXMLList>0.015 0.017 0.018 0.015 0.020 0.018 0.017</si:valueStandardMUXMLList>
+                    <si:intervalMinXMLList>-0.230 -0.135 0.012 0.240 0.355 0.325 0.185</si:intervalMinXMLList>
+                    <si:intervalMaxXMLList>-0.170 -0.066 0.085 0.300 0.438 0.400 0.254</si:intervalMaxXMLList>
+                    <si:coverageProbabilityXMLList>0.95</si:coverageProbabilityXMLList>
+                  </si:coverageIntervalMUXMLList>
+                </si:measurementUncertaintyUnivariateXMLList>
+              </si:realListXMLList>
+            </dcc:quantity>
+            <dcc:quantity>
+              <dcc:name><dcc:content>Reference</dcc:content></dcc:name>
+              <si:realListXMLList>
+                <si:valueXMLList>0.000 0.500 1.000 1.500 2.000 2.500 3.000</si:valueXMLList>
+                <si:unitXMLList>\volt</si:unitXMLList>
+              </si:realListXMLList>
+            </dcc:quantity>
+            <dcc:quantity>
+              <dcc:name><dcc:content>Repeatability</dcc:content></dcc:name>
+              <si:realListXMLList>
+                <si:valueXMLList>-0.35 -0.12 0.46 0.22 -0.21</si:valueXMLList>
+                <si:unitXMLList>\milli\volt</si:unitXMLList>
+                <si:measurementUncertaintyMultivariateXMLList>
+                  <si:ellipsoidalRegionMUXMLList>
+                    <si:covarianceMatrixXMLList>
+                      <si:columnXMLList>
+                        <si:covarianceXMLList>
+                          <si:valueXMLList>0.364 0.021 -0.047 -0.018 0.006</si:valueXMLList>
+                          <si:unitXMLList>\milli\volt\tothe{2}</si:unitXMLList>
+                        </si:covarianceXMLList>
+                      </si:columnXMLList>
+                      <si:columnXMLList>
+                        <si:covarianceXMLList>
+                          <si:valueXMLList>0.021 0.298 0.035 -0.062 -0.017</si:valueXMLList>
+                          <si:unitXMLList>\milli\volt\tothe{2}</si:unitXMLList>
+                        </si:covarianceXMLList>
+                      </si:columnXMLList>
+                      <si:columnXMLList>
+                        <si:covarianceXMLList>
+                          <si:valueXMLList>-0.047 0.035 0.412 0.089 -0.031</si:valueXMLList>
+                          <si:unitXMLList>\milli\volt\tothe{2}</si:unitXMLList>
+                        </si:covarianceXMLList>
+                      </si:columnXMLList>
+                      <si:columnXMLList>
+                        <si:covarianceXMLList>
+                          <si:valueXMLList>-0.018 -0.062 0.089 0.333 0.041</si:valueXMLList>
+                          <si:unitXMLList>\milli\volt\tothe{2}</si:unitXMLList>
+                        </si:covarianceXMLList>
+                      </si:columnXMLList>
+                      <si:columnXMLList>
+                        <si:covarianceXMLList>
+                          <si:valueXMLList>0.006 -0.017 -0.031 0.041 0.287</si:valueXMLList>
+                          <si:unitXMLList>\milli\volt\tothe{2}</si:unitXMLList>
+                        </si:covarianceXMLList>
+                      </si:columnXMLList>
+                    </si:covarianceMatrixXMLList>
+                    <si:coverageFactorXMLList>3.327</si:coverageFactorXMLList>
+                    <si:coverageProbabilityXMLList>0.95</si:coverageProbabilityXMLList>
+                  </si:ellipsoidalRegionMUXMLList>
+                </si:measurementUncertaintyMultivariateXMLList>
+              </si:realListXMLList>
+            </dcc:quantity>
+          </dcc:data>
+        </dcc:result>
+      </dcc:results>
+    </dcc:measurementResult>
+  </dcc:measurementResults>
+</dcc:digitalCalibrationCertificate>

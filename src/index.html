@@ -40,6 +40,9 @@
                             <option value="sample" data-de="Gültiger Kalibrierschein">
                                 Valid certificate
                             </option>
+                            <option value="analysis" data-de="Kalibrierkurve und Matrix">
+                                Calibration curve and matrix
+                            </option>
                             <option value="semantic" data-de="Vertauschte Datumsangaben">
                                 Reversed dates
                             </option>
@@ -160,6 +163,9 @@
                     <button data-tab="overview" class="active">
                         <i data-icon="grid"></i><span data-de="Übersicht">Overview</span>
                     </button>
+                    <button data-tab="measurements">
+                        <i data-icon="plot"></i><span data-de="Messwerte">Measurements</span>
+                    </button>
                     <button data-tab="findings">
                         <i data-icon="list"></i><span data-de="Befunde">Findings</span
                         ><small id="count"></small>
@@ -176,6 +182,7 @@
                     </button>
                 </nav>
                 <div id="overview" class="pane"></div>
+                <div id="measurements" class="pane" hidden></div>
                 <div id="findings" class="pane" hidden></div>
                 <div id="comparison" class="pane" hidden>
                     <div class="filters">

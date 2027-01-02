@@ -70,6 +70,43 @@ for mCBOR-DCC. A missing encoding is unavailable, even when both omit it.
 Provider diagnostics are compared separately and never change `match`.
 The original document and tree are excluded from the report.
 
+## Measurements and matrices
+
+Select **Examples → Calibration curve and matrix** to explore the
+[DC example](src/analysis.xml). The seven correction values have asymmetric
+coverage intervals. The separate repeatability series has a 5 × 5 covariance
+matrix. Select a point or a matrix cell, then **Show in tree** to inspect
+the corresponding value element. Compact lists share one XML element.
+
+- **Measurements** draws scalar readings, explicit and compact real lists,
+  and complex values as real versus imaginary or magnitude versus phase
+  coordinates. Units stay separate. Select a vertical series and optionally
+  a complete horizontal series of the same length. An unambiguous
+  `basic_referenceValue` in the same data container, with the same unit and
+  length as a `basic_measuredValue`, is preselected. Check the pairing before
+  interpreting a curve. Lines connect ordered points with a strictly monotone
+  horizontal axis. They imply no fitted model or extrapolation.
+- Click a point or use the slider and arrow keys. Zoom follows the selected
+  reading. Toggle **Intervals** to show horizontal and vertical bars. Standard
+  and expanded uncertainties give symmetric ±u and ±U bars respectively.
+  Coverage intervals use their original lower and upper limits. The selected
+  point retains decimal scale, units, coverage factor and probability when given.
+- **Matrix** reads D-SI columns in document order. Select **Correlation** to
+  compute each coefficient from the corresponding covariance and variances.
+  This view uses the two validators' Schematron findings, including positive
+  semidefiniteness (PSD). An invalid or unresolved matrix, zero variance or
+  incompatible units leave coefficients undefined. Mixed units have no shared
+  covariance color scale. The detail strip shows source covariance or the
+  coefficient rounded to six decimal places using integer arithmetic.
+
+Plotting requires both schema checks to pass. Other failed checks remain
+visible. These views do not affect validation, trust or the JSON report.
+For binary documents the same preview conditions apply as for the tree.
+The preview covers up to 200 series, 10,000 readings, 32 matrices and 4,096
+matrix cells per document, within the tree limit. Use the slider to move
+through windows of up to 160 points. Non-finite readings, unsupported decimal
+widths and incomplete data can produce a partial view.
+
 ## Build and test
 
 Use Node.js 26, npm, Git, curl, tar and stable Rust with rustup.
@@ -94,6 +131,10 @@ after the browser tests pass on both Linux and Windows.
 npx playwright install chromium firefox webkit
 npm test
 ```
+
+The conformance suite sets `DCC_GOLDEN_DIR=../../vectors/golden` to compare
+all golden measurement projections and replay the calibration and covariance fixtures in XML and mCBOR-DCC in all three
+browsers. Standalone tests use the bundled examples.
 
 CI uses the npm lockfile. Nightly tests the latest published
 `@vanaheimr/dcc`. Both run the comparison and indexing tests, then exercise tree navigation,

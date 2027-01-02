@@ -1,9 +1,11 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { chromium, firefox, webkit } from 'playwright';
+import { checkGolden } from './golden.mjs';
 import { serve } from '../scripts/serve.mjs';
 import init, * as rs from '../dist/dcc.js';
 await init({ module_or_path: readFileSync('dist/dcc_bg.wasm') });
+if (process.env.DCC_GOLDEN_DIR) checkGolden(process.env.DCC_GOLDEN_DIR, rs);
 const input = readFileSync('dist/sample.xml', 'utf8');
 const key = new rs.Signer('ed25519'),
     wrong = new rs.Signer('ed25519');
@@ -127,11 +129,87 @@ try {
                 });
                 return done();
             };
+            if (process.env.DCC_GOLDEN_DIR) {
+                for (const kind of ['input.xml', 'certificate.cbor']) {
+                    const load = (fixture) =>
+                        upload(readFileSync(process.env.DCC_GOLDEN_DIR + '/' + fixture + '/' + kind), kind);
+                    const curve = await load('calibration-curve');
+                    assert.ok(curve.match && curve.ts.xsd && curve.rs.xsd);
+                    await page.click('[data-tab=measurements]');
+                    await page.waitForSelector('#graph .dot');
+                    assert.match(await page.innerText('.chartPanel h3'), /Calibration curve/);
+                    assert.equal(await page.locator('.dot').count(), 5);
+                    assert.equal(await page.locator('.whisker.horizontal').count(), 5);
+                    assert.match(await page.textContent('#readingInfo'), /200\.00 V.*200\.20 V/);
+                    const matrix = await load('covariance');
+                    assert.ok(matrix.match && matrix.ts.xsd && matrix.rs.xsd);
+                    await page.click('[data-tab=measurements]');
+                    assert.equal(await page.locator('.heatCell').count(), 4);
+                    await page.click('[data-cell="0-1"]');
+                    assert.match(await page.innerText('#pairInfo'), /0\.000001/);
+                    await page.click('#correlation');
+                    assert.match(await page.innerText('#pairInfo'), /0\.166667/);
+                }
+            }
+            await page.selectOption('#examples', 'analysis');
+            const plot = await done();
+            assert.ok(plot.valid && plot.match && plot.convertible);
+            assert.ok(!('plots' in plot));
+            await page.waitForSelector('#graph .dot');
+            assert.equal(await page.locator('#graph .dot').count(), 7);
+            assert.equal(await page.locator('#graph .whisker').count(), 7);
+            assert.match(await page.textContent('#readingInfo'), /1\.500 V.*0\.270 mV.*0\.240, 0\.300/);
+            await page.click('[data-point="4"]');
+            assert.match(await page.textContent('#readingInfo'), /0\.400 mV.*0\.355, 0\.438/);
+            await page.click('#zoomIn');
+            assert.equal(await page.locator('.dot').count(), 4);
+            await page.click('#resetPlot');
+            await page.uncheck('#intervals');
+            assert.equal(await page.locator('.whisker').count(), 0);
+            await page.press('#pointIndex', 'ArrowLeft');
+            assert.match(await page.textContent('#readingInfo'), /1\.500 V/);
+            await page.click('#readingInfo button');
+            assert.match(await page.innerText('#selection'), /-0\.200 -0\.100/);
+            assert.equal(await page.locator('.heatCell').count(), 25);
+            await page.click('[data-cell="0-2"]');
+            assert.match(await page.innerText('#pairInfo'), /-0\.047 mV²/);
+            await page.click('#correlation');
+            assert.match(await page.innerText('#pairInfo'), /-0\.121/);
+            await page.click('#pairInfo button');
+            assert.match(await page.innerText('#selection'), /-0\.047 0\.035 0\.412/);
+            await page.selectOption('#measureY', '2');
+            assert.equal(await page.locator('#measureX').count(), 0);
+            assert.equal(await page.locator('.dot').count(), 5);
+            await page.selectOption('#measureY', '0');
+            await page.selectOption('#measureX', '1');
+            assert.match(await page.innerText('.chartPanel h3'), /Calibration curve/);
+            const analysis = readFileSync('dist/analysis.xml', 'utf8');
+            const invalid = await upload(analysis.replace('0.021', '0.111'));
+            assert.ok(!invalid.valid && invalid.ts.findings.some((f) => f.id === 'COV-SYMMETRY'));
+            await page.click('[data-tab=measurements]');
+            assert.match(await page.innerText('.plotStatus'), /Invalid/);
+            await page.click('#correlation');
+            assert.match(await page.innerText('#pairInfo'), /Undefined/);
+            const encoded = rs.encodeMcbor(analysis);
+            const demoKey = new rs.Signer('ed25519');
+            const cose = demoKey.signCose(encoded, new Uint8Array());
+            demoKey.free();
+            for (const payload of [encoded, cose]) {
+                const r = await upload(payload, 'analysis.cbor');
+                assert.ok(r.valid && r.match);
+                await page.click('[data-tab=measurements]');
+                assert.equal(await page.locator('.heatCell').count(), 25);
+                assert.equal(await page.locator('.dot').count(), 7);
+                await page.click('#readingInfo button');
+                assert.match(await page.innerText('#selection'), /-0\.200 -0\.100/);
+            }
             await page.selectOption('#examples', 'decimal');
+
             const decimal = await done();
             assert.ok(decimal.match && !decimal.valid);
             assert.ok(await page.isVisible('#comparison'));
             const broken = await upload(input.replace('800.00', '800,00'));
+            assert.equal(await page.locator('.heatCell,.dot').count(), 0);
             assert.equal(broken.ts.xsd, false);
             assert.equal(broken.rs.xsd, false);
             assert.equal(broken.valid, false);
@@ -221,11 +299,16 @@ try {
             await page.click('[data-tab=comparison]');
             assert.equal(await page.innerText('[data-tab=comparison]'), 'Vergleich');
             assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+            await page.selectOption('#examples', 'analysis');
+            assert.ok((await done()).valid);
+            await page.click('#correlation');
+            assert.match(await page.innerText('#pairInfo'), /Paar.*0\.240281/);
+            assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
             assert.deepEqual(errors, []);
             console.log(
                 engine.name(),
                 browser.version(),
-                'passed tree, comparison, examples, uploads, downloads, trust, mutations, language and mobile checks',
+                'passed plots, matrices, tree, comparison, examples, uploads, downloads, trust, mutations, language and mobile checks',
             );
         } finally {
             await browser.close();

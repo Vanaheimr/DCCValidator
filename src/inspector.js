@@ -319,5 +319,5 @@ export function createInspector({ $, el, t, icon, tab }) {
         renderFindings();
         comparison();
     }
-    return { update, label };
+    return { update, label, open: tree.open };
 }

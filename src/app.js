@@ -1,7 +1,12 @@
+import { createPlots } from './plots.js';
 import { createInspector } from './inspector.js';
 
 const $ = (id) => document.getElementById(id);
 const paths = {
+    plot: 'M6 17a2 2 0 1 1-4 0 2 2 0 1 1 4 0M5 15l4-6m4 0 3 2m3-1 2-5M13 7a2 2 0 1 1-4 0 2 2 0 1 1 4 0M20 12a2 2 0 1 1-4 0 2 2 0 1 1 4 0',
+    plus: 'M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0m-2 5 6 6M7 10h6m-3 3V7',
+    minus: 'M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0m-2 5 6 6M7 10h6',
+    reset: 'M3 4v6h6M3 10a9 9 0 1 1 1 7',
     up: 'm6 15 6-6 6 6',
     right: 'm9 6 6 6-6 6',
     search: 'M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0m-2 5 6 6',
@@ -67,6 +72,7 @@ const t = (en, ger) => (de ? ger : en);
 const hex = (b) => Array.from(b, (v) => v.toString(16).padStart(2, '0')).join(' ');
 const bytesOf = (input) => (typeof input === 'string' ? encoder.encode(input) : input);
 const inspector = createInspector({ $, el, t, icon, tab });
+const plots = createPlots({ $, el, t, icon, open: inspector.open });
 function translate() {
     document.documentElement.lang = de ? 'de' : 'en';
     document.querySelectorAll('[data-de]').forEach((node) => {
@@ -164,6 +170,7 @@ function summary(xml) {
 function render() {
     const r = result?.report;
     inspector.update(result);
+    plots.update(result);
     const signature = r?.ts.signature;
     const warning =
         r?.ts.findings.some((f) => f.role === 'warning') || r?.ts.exportError || r?.rs.exportError;
@@ -307,7 +314,8 @@ async function run(example, file) {
             if (epoch !== revision) return;
             input = bytes[0] === 217 || bytes[0] === 216 ? bytes : parse(decoder.decode(bytes));
             fill(input, file.name, type(input));
-        } else if (example) input = await sample;
+        } else if (example === 'analysis') input = await fetch('./analysis.xml').then((r) => r.text());
+        else if (example) input = await sample;
         else if (typeof input === 'string') {
             if (input.length > limit * 2) throw Error('Maximum 8 MiB');
             input = parse(input);
@@ -345,9 +353,12 @@ async function run(example, file) {
                 !data.report.match || example === 'decimal'
                     ? 'comparison'
                     : data.report.valid
-                      ? 'overview'
+                      ? example === 'analysis'
+                          ? 'measurements'
+                          : 'overview'
                       : 'findings',
             );
+            if (data.analysisExample && data.report.valid) $('measurements').parentElement.scrollIntoView();
         };
         worker.postMessage({
             input,
