@@ -43,6 +43,7 @@
                             <option value="semantic" data-de="Vertauschte Datumsangaben">
                                 Reversed dates
                             </option>
+                            <option value="decimal" data-de="Ungültiger Zahlenwert">Invalid number</option>
                             <option value="binary">mCBOR-DCC</option>
                             <option value="signed" data-de="Signiertes XML">Signed XML</option>
                             <option value="cose">COSE_Sign</option>
@@ -61,10 +62,14 @@
                         <i data-icon="code"></i>
                         <h2 data-de="Eingabe">Certificate input</h2>
                         <span id="format" class="tag">XML</span>
+                        <div class="modes">
+                            <button id="sourceMode" data-de="Quelle" aria-pressed="true">Source</button>
+                            <button id="treeMode" data-de="Baum" aria-pressed="false" disabled>Tree</button>
+                        </div>
                         <button id="copy" class="icon" aria-label="Copy"><i data-icon="copy"></i></button>
                         <button id="clear" class="icon" aria-label="Clear"><i data-icon="trash"></i></button>
                     </div>
-                    <div class="editor">
+                    <div class="editor" id="editor">
                         <pre id="lines" aria-hidden="true"></pre>
                         <pre id="colors" aria-hidden="true"></pre>
                         <textarea
@@ -81,6 +86,27 @@
                                 >Drop a file or paste a certificate</strong
                             ><span>XML · mCBOR-DCC · COSE_Sign</span>
                         </div>
+                    </div>
+                    <div id="explorer" hidden>
+                        <div class="searchBar">
+                            <label
+                                ><i data-icon="search"></i
+                                ><input id="query" type="search" maxlength="160" autocomplete="off"
+                            /></label>
+                            <small id="hits" role="status"></small>
+                            <button class="icon" id="previous"><i data-icon="up"></i></button>
+                            <button class="icon" id="next"><i data-icon="down"></i></button>
+                            <button class="icon" id="collapse"><i data-icon="collapse"></i></button>
+                        </div>
+                        <p
+                            id="treeLimit"
+                            hidden
+                            data-de="Teilansicht der ersten 25.000 Elemente und Attribute."
+                        >
+                            Showing the first 25,000 elements and attributes.
+                        </p>
+                        <div id="tree" role="tree" tabindex="0"></div>
+                        <div id="selection"></div>
                     </div>
                     <div class="inputBar">
                         <span id="filename"></span><small id="size"></small>
@@ -101,7 +127,7 @@
                         <div id="signal"></div>
                         <div>
                             <h3 id="verdict"></h3>
-                            <span id="summary"></span>
+                            <button id="summary" disabled></button>
                         </div>
                         <svg class="wave" viewBox="0 0 112 56" fill="none" aria-hidden="true">
                             <path
@@ -138,6 +164,10 @@
                         <i data-icon="list"></i><span data-de="Befunde">Findings</span
                         ><small id="count"></small>
                     </button>
+                    <button data-tab="comparison">
+                        <i data-icon="compare"></i><span data-de="Vergleich">Comparison</span
+                        ><small id="diffCount" hidden></small>
+                    </button>
                     <button data-tab="encoding">
                         <i data-icon="code"></i><span data-de="Kodierungen">Encodings</span>
                     </button>
@@ -147,6 +177,23 @@
                 </nav>
                 <div id="overview" class="pane"></div>
                 <div id="findings" class="pane" hidden></div>
+                <div id="comparison" class="pane" hidden>
+                    <div class="filters">
+                        <select id="scope" aria-label="Comparison">
+                            <option value="all" data-de="Alle Ergebnisse">All results</option>
+                            <option value="findings" data-de="Regelbefunde">Rule findings</option>
+                            <option value="checks" data-de="Prüfungen und Daten">Checks and data</option>
+                            <option value="diagnostics" data-de="Diagnosen">Diagnostics</option>
+                        </select>
+                        <label
+                            ><input id="differences" type="checkbox" /><span data-de="Nur Unterschiede"
+                                >Differences only</span
+                            ></label
+                        >
+                        <span id="comparisonStatus" role="status"></span>
+                    </div>
+                    <div id="comparisonRows"></div>
+                </div>
                 <div id="encoding" class="pane" hidden>
                     <p
                         data-de="Exporte sind nur bei übereinstimmenden Kodierungen verfügbar. Die Originaldatei bleibt unverändert."

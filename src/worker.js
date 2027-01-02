@@ -9,12 +9,13 @@ import {
 } from '@vanaheimr/dcc';
 import { DCCKey } from '@vanaheimr/dcc/crypto';
 import init, * as rust from './dcc.js';
+import { compare } from './comparison.js';
+import { indexDocument } from './document.js';
 
 const wasm = init();
 const empty = new Uint8Array();
 const message = (e) => String(e.message || e).slice(0, 2000);
 const b64 = (s) => Uint8Array.from(atob(s.replace(/-----[^-]+-----|\s/g, '')), (c) => c.charCodeAt(0));
-const equal = (a, b) => a.length === b.length && a.every((v, i) => v === b[i]);
 const statuses = () => ({
     format: null,
     xsd: null,
@@ -24,8 +25,12 @@ const statuses = () => ({
     algorithms: [],
     findings: [],
     errors: [],
+    errorStages: [],
 });
-const normalize = (rows) => rows.map((f) => JSON.stringify([f.id, f.role, f.location, f.message])).sort();
+function issue(row, stage, error) {
+    row.errors.push(error);
+    row.errorStages.push(stage);
+}
 
 async function verify(engine, source, cose, pin) {
     if (engine === 'rs') {
@@ -57,10 +62,15 @@ async function signature(engine, row, source, cose, pin) {
         result = await verify(engine, source, cose, null);
         row.signature = row.signature !== false && result.integrity;
         row.algorithms.push(...result.algorithms);
-        if (!result.integrity) row.errors.push(...(result.details || ['Signature integrity check failed']));
+        if (!result.integrity) {
+            for (const error of result.details?.length
+                ? result.details
+                : ['Signature integrity check failed'])
+                issue(row, 'signature', error);
+        }
     } catch (e) {
         row.signature = false;
-        row.errors.push(message(e));
+        issue(row, 'signature', message(e));
     }
     if (pin) {
         try {
@@ -68,7 +78,7 @@ async function signature(engine, row, source, cose, pin) {
             row.trust = row.trust !== false && trusted.authenticated;
         } catch (e) {
             row.trust = false;
-            row.errors.push(message(e));
+            issue(row, 'trust', message(e));
         }
     }
     return result;
@@ -77,7 +87,7 @@ async function signature(engine, row, source, cose, pin) {
 async function inspect(engine, input, format, pin) {
     const row = statuses();
     const isRust = engine === 'rs';
-    let xml, canonical, bytes, signed;
+    let xml, canonical, bytes, signed, root;
     try {
         if (format === 'COSE') {
             const r = await signature(engine, row, input, true, pin);
@@ -86,9 +96,10 @@ async function inspect(engine, input, format, pin) {
         } else if (format === 'mCBOR') {
             xml = isRust ? rust.decodeMcbor(input) : Certificate.parseAuto(input).toCanonicalXmlString();
         } else xml = input;
+        if (!isRust) root = parseXml(xml).root;
         signed = isRust
             ? rust.xmlSignatureCount(xml) > 0
-            : parseXml(xml).root.children.some(
+            : root.children.some(
                   (n) =>
                       n.kind === 'element' &&
                       n.name.namespaceUri === DCCSchema.XMLDSIG_NAMESPACE_URI &&
@@ -97,20 +108,23 @@ async function inspect(engine, input, format, pin) {
         row.format = true;
     } catch (e) {
         row.format = false;
-        row.errors.push(message(e));
+        issue(row, 'format', message(e));
         return { row };
     }
     try {
         if (isRust) rust.validateXml(xml);
         else {
             const schema = DCCSchema.validate(xml);
-            if (!schema.isValid) row.errors.push(...schema.errors.slice(0, 20));
+            if (!schema.isValid) {
+                for (const error of schema.errors.slice(0, 20)) issue(row, 'xsd', error);
+                row.omittedErrors = Math.max(0, schema.errors.length - 20);
+            }
             row.xsd = schema.isValid;
         }
         row.xsd ??= true;
     } catch (e) {
         row.xsd = false;
-        row.errors.push(message(e));
+        issue(row, 'xsd', message(e));
     }
     try {
         const r = isRust ? JSON.parse(rust.validateSchematron(xml)) : DCCSchematron.validate(xml);
@@ -118,13 +132,13 @@ async function inspect(engine, input, format, pin) {
         row.findings = r.findings.map(({ id, role, location, message }) => ({ id, role, location, message }));
     } catch (e) {
         row.rules = false;
-        row.errors.push(message(e));
+        issue(row, 'rules', message(e));
     }
     // Detect actual XMLDSig elements including arbitrary namespace prefixes.
     if (signed) await signature(engine, row, xml, false, pin);
     if (pin && row.signature === null) {
         row.trust = false;
-        row.errors.push('A key was supplied for an unsigned document');
+        issue(row, 'trust', 'A key was supplied for an unsigned document');
     }
     if (row.xsd) {
         try {
@@ -143,7 +157,7 @@ async function inspect(engine, input, format, pin) {
             row.exportError = message(e);
         }
     }
-    return { row, xml, canonical, bytes };
+    return { row, xml, canonical, bytes, root };
 }
 
 async function run({ input, format, pin, example }) {
@@ -154,6 +168,7 @@ async function run({ input, format, pin, example }) {
             input = rust.encodeMcbor(input);
             format = 'mCBOR';
         } else if (example === 'semantic') input = input.replace('2026-04-15', '2026-04-13');
+        else if (example === 'decimal') input = input.replace('800.00', '800,00');
         else if (example !== 'sample') {
             const signer = new rust.Signer('ed25519');
             try {
@@ -173,13 +188,8 @@ async function run({ input, format, pin, example }) {
     const b = await inspect('rs', input, format, pin);
     const ts = a.row,
         rs = b.row;
-    const match =
-        ['xsd', 'rules', 'signature', 'trust', 'format'].every((k) => ts[k] === rs[k]) &&
-        equal(normalize(ts.findings), normalize(rs.findings)) &&
-        equal(ts.algorithms, rs.algorithms) &&
-        a.xml === b.xml &&
-        a.canonical === b.canonical &&
-        (a.bytes && b.bytes ? equal(a.bytes, b.bytes) : !a.bytes && !b.bytes);
+    const comparison = compare(a, b);
+    const match = comparison.differences === 0;
     const convertible = !!(match && a.bytes && a.canonical && format !== 'COSE');
     const valid =
         match &&
@@ -195,9 +205,11 @@ async function run({ input, format, pin, example }) {
         ts,
         rs,
         convertible,
+        comparison,
     };
     return {
         report,
+        tree: a.root && (format === 'XML' || a.xml === b.xml) ? indexDocument(a.root) : undefined,
         xml: match ? a.xml : undefined,
         canonical: convertible ? a.canonical : undefined,
         binary: convertible ? a.bytes : undefined,

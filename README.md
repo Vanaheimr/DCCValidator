@@ -34,6 +34,42 @@ A successful profile check does not establish physical correctness,
 accreditation or X.509 path validity. Inputs are limited to 8 MiB and
 worker execution to 60 seconds. English and German interfaces are available.
 
+## Document tree and comparison
+
+Choose **Examples → Reversed dates**. In **Findings**, follow the link under
+`DATE-ORDER`. The tree expands the correct branch and selects the end date.
+**Show source** selects its name in the original XML. **Findings** on a selected
+node filters the list to that element or attribute. Use **Show all findings**
+to clear the filter. Location links require an exact expanded XML path or a
+matching parser line and column. Messages without either remain visible.
+
+- Switch between **Source** and **Tree** after validation. Search by name,
+  attribute or value. Enter and Shift+Enter move between hits. Use the arrow
+  keys to browse, Home and End to jump, and Space to toggle a branch.
+- The tree uses the namespace-resolved DCC.TS parse. Sibling positions count
+  elements with the same namespace URI and local name, independent of prefix.
+  For mCBOR-DCC and verified COSE payloads the tree shows decoded XML only
+  when both engines return identical XML. Source links are XML-only.
+- Tree previews cover at most 25,000 elements and attributes and the first
+  4,096 UTF-16 units of each direct value. A notice identifies a partial tree
+  and an ellipsis marks shortened values. These limits apply only to browsing
+  and search. The worker runs the original validation independently.
+
+**Comparison** aligns Schematron findings by rule and expanded location.
+It matches exact duplicates first, preserves multiplicity, and distinguishes
+changed severity or text from a missing finding. Filter by checks, findings or
+diagnostics and select **Differences only**. Try **Invalid number** to see two
+different XSD explanations of the same rejection.
+
+The JSON report retains both engines' results. In `comparison.findings`,
+`ts` and `rs` are zero-based indexes into the corresponding original arrays,
+or `null` for an absent finding. `comparison.checks` includes algorithms in
+signer order, parse and validation outcomes, integrity, trust, and exact
+encoding comparisons. Offsets are zero-based UTF-16 units for XML and bytes
+for mCBOR-DCC. A missing encoding is unavailable, even when both omit it.
+Provider diagnostics are compared separately and never change `match`.
+The original document and tree are excluded from the report.
+
 ## Build and test
 
 Use Node.js 26, npm, Git, curl, tar and stable Rust with rustup.
@@ -60,12 +96,12 @@ npm test
 ```
 
 CI uses the npm lockfile. Nightly tests the latest published
-`@vanaheimr/dcc`. Both exercise the UI, downloads, key pins, signature
-mutations and network isolation in all three engines on Linux and Windows.
+`@vanaheimr/dcc`. Both run the comparison and indexing tests, then exercise tree navigation,
+source links, diagnostics, downloads, key pins, signature mutations and network isolation in all three engines on Linux and Windows.
 
 ## Rust source
 
-The standalone build checks out [the pinned DCC.RS revision](https://github.com/Vanaheimr/DCC.RS/commit/17fd380f4e9cdb406604f9929cb3417e5498d254)
+The standalone build checks out [the pinned DCC.RS revision](https://github.com/Vanaheimr/DCC.RS/commit/e66a457961a28510a7531e8eeb7434e2f1c3912d)
 under `.build/`. Set `DCC_RS_DIR` to test a local DCC.RS checkout directly.
 Compiled WebAssembly is generated during the build.
 

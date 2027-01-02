@@ -26,6 +26,12 @@ try {
                     errors.push(req.method() + ' ' + req.url());
             });
             page.on('pageerror', (e) => errors.push(e.message));
+            page.on('console', (m) => {
+                if (m.type() === 'error') errors.push(m.text());
+            });
+            const selectedSource = () =>
+                page.locator('#source').evaluate((s) => s.value.slice(s.selectionStart, s.selectionEnd));
+            const selectedNode = () => page.locator('#tree [aria-selected=true]').innerText();
             const done = async () => {
                 await page.waitForFunction(() => !document.querySelector('#report').disabled);
                 const [file] = await Promise.all([page.waitForEvent('download'), page.click('#report')]);
@@ -36,6 +42,31 @@ try {
             assert.ok(first.match && first.valid && !first.authenticated && first.convertible);
             assert.equal(first.ts.signature, null);
             assert.match(await page.locator('#overview').textContent(), /800\.00/);
+            assert.equal(await page.title(), 'DCC Validator');
+            assert.equal(first.comparison.differences, 0);
+            assert.equal(first.comparison.checks.length, 9);
+            assert.ok(first.comparison.checks.every((c) => c.same));
+            assert.ok(!('tree' in first));
+            await page.click('#treeMode');
+            await page.press('#tree', 'ArrowLeft');
+            assert.equal(await page.locator('#tree [role=treeitem]').count(), 1);
+            await page.press('#tree', 'ArrowRight');
+            await page.press('#tree', 'ArrowDown');
+            assert.match(await selectedNode(), /@schemaVersion/);
+            await page.fill('#query', 'usedLangCodeISO639_1');
+            assert.equal(await page.innerText('#hits'), '1/2');
+            await page.press('#query', 'Enter');
+            assert.match(await selectedNode(), /usedLangCodeISO639_1\[2\]/);
+            await page.click('#previous');
+            assert.equal(await page.innerText('#hits'), '1/2');
+            await page.fill('#query', '800.00');
+            assert.match(await selectedNode(), /si:value/);
+            assert.equal(await page.innerText('#selection .value'), '800.00');
+            await page.getByText('Show source', { exact: false }).click();
+            assert.equal(await selectedSource(), '<si:value');
+            await page.click('#summary');
+            await page.check('#differences');
+            assert.match(await page.innerText('#comparisonRows'), /No differences/);
             for (const example of ['binary', 'semantic', 'signed', 'changed', 'cose']) {
                 await page.selectOption('#examples', example);
                 const r = await done();
@@ -48,7 +79,35 @@ try {
                         ' ' +
                         JSON.stringify([r.ts.algorithms, r.rs.algorithms, r.ts.errors, r.rs.errors]),
                 );
+                if (example === 'binary' || example === 'cose') {
+                    const original = await page.inputValue('#source');
+                    await page.click('#treeMode');
+                    await page.fill('#query', '800.00');
+                    assert.match(await page.innerText('#selection'), /Decoded XML/);
+                    assert.equal(await page.innerText('#selection .value'), '800.00');
+                    assert.equal(await page.locator('#selection button').count(), 0);
+                    await page.click('#sourceMode');
+                    assert.equal(await page.inputValue('#source'), original);
+                }
                 if (example === 'semantic') {
+                    assert.equal(r.comparison.differences, 0);
+                    assert.equal(r.comparison.findings.length, r.ts.findings.length);
+                    const date = page.locator('#findings article').filter({ hasText: 'DATE-ORDER' });
+                    await date.locator('button').click();
+                    assert.match(await selectedNode(), /endPerformanceDate/);
+                    assert.equal(await page.innerText('#selection .value'), '2026-04-13');
+                    await page.locator('#selection button').first().click();
+                    assert.equal(await page.locator('#findings article').count(), 1);
+                    await page.click('#findings > button');
+                    assert.equal(await page.locator('#findings article').count(), r.ts.findings.length);
+                    await page.click('[data-tab=comparison]');
+                    await page.selectOption('#scope', 'findings');
+                    const row = page.locator('.diffTable tr').filter({ hasText: 'DATE-ORDER' });
+                    assert.equal(await row.getAttribute('data-status'), 'same');
+                    assert.equal(await row.locator('td').count(), 2);
+                    await row.locator('button').click();
+                    await page.locator('#selection button').last().click();
+                    assert.equal(await selectedSource(), '<dcc:endPerformanceDate');
                     assert.equal(r.ts.xsd, true);
                     assert.ok(r.rs.findings.some((f) => f.id === 'DATE-ORDER' && f.role === 'error'));
                 }
@@ -68,10 +127,70 @@ try {
                 });
                 return done();
             };
+            await page.selectOption('#examples', 'decimal');
+            const decimal = await done();
+            assert.ok(decimal.match && !decimal.valid);
+            assert.ok(await page.isVisible('#comparison'));
             const broken = await upload(input.replace('800.00', '800,00'));
             assert.equal(broken.ts.xsd, false);
             assert.equal(broken.rs.xsd, false);
             assert.equal(broken.valid, false);
+            assert.equal(broken.match, true);
+            assert.ok(broken.comparison.diagnostics.some((d) => d.key === 'xsd' && !d.same));
+            await page.click('[data-tab=comparison]');
+            await page.selectOption('#scope', 'diagnostics');
+            await page.check('#differences');
+            const diagnostic = page
+                .locator('.diffTable tr[data-status=changed]')
+                .filter({ hasText: 'XML Schema' });
+            assert.equal(await diagnostic.locator('td button').count(), 2);
+            for (const link of await diagnostic.locator('td button').all()) {
+                await link.click();
+                assert.match(await selectedNode(), /si:value/);
+                assert.equal(await page.innerText('#selection .value'), '800,00');
+            }
+            const many = '<data>' + '<v>1</v>'.repeat(1400) + '<v>needle</v></data>';
+            await upload(many);
+            await page.click('#treeMode');
+            await page.fill('#query', 'needle');
+            assert.match(await selectedNode(), /needle/);
+            assert.ok((await page.locator('#tree [role=treeitem]').count()) < 60);
+            await page.press('#tree', 'Home');
+            assert.match(await selectedNode(), /data/);
+            await page.press('#tree', 'End');
+            assert.match(await selectedNode(), /needle/);
+            await page.click('#collapse');
+            assert.equal(await page.locator('#tree [role=treeitem]').count(), 1);
+            const aliases = input
+                .replaceAll('dcc:', 'lab:')
+                .replace('xmlns:dcc', 'xmlns:lab')
+                .replace('refId="meter"', 'refId="missing"')
+                .replace(/\r?\n/g, '\r\n');
+            const unresolved = await upload(aliases);
+            assert.equal(unresolved.valid, false);
+            await page
+                .locator('#findings article')
+                .filter({ hasText: 'REF-UNKNOWN' })
+                .locator('button')
+                .click();
+            assert.match(await selectedNode(), /@refId/);
+            assert.match(await page.innerText('#selection .trail'), /lab:quantity/);
+            await page.locator('#selection button').last().click();
+            assert.equal(await selectedSource(), 'refId');
+            const literal = '&lt;img src=&quot;https://example.invalid/x&quot;&gt;';
+            await upload(input.replace('Digital multimeter', literal));
+            await page.click('#treeMode');
+            await page.fill('#query', 'example.invalid');
+            assert.equal(await page.innerText('#selection .value'), '<img src="https://example.invalid/x">');
+            assert.equal(await page.locator('#explorer img').count(), 0);
+            await page.click('#sourceMode');
+            await page.fill('#source', '<invalid>');
+            assert.ok(await page.isDisabled('#treeMode'));
+            assert.equal(await page.locator('#tree [role=treeitem]').count(), 0);
+            assert.equal(await page.locator('.diffTable').count(), 0);
+            await page.click('#run');
+            assert.equal((await done()).valid, false);
+            assert.ok(await page.isDisabled('#treeMode'));
             assert.equal((await upload(rs.encodeMcbor(input).slice(0, -1), 'bad.cbor')).valid, false);
             assert.equal((await upload(signed)).ts.signature, true);
             for (const [text, expected] of [
@@ -96,11 +215,17 @@ try {
             await page.setViewportSize({ width: 375, height: 812 });
             assert.equal(await page.locator('html').getAttribute('lang'), 'de');
             assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+            await page.click('#treeMode');
+            await page.fill('#query', '800.00');
+            assert.match(await page.innerText('#selection'), /Dekodiertes XML/);
+            await page.click('[data-tab=comparison]');
+            assert.equal(await page.innerText('[data-tab=comparison]'), 'Vergleich');
+            assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
             assert.deepEqual(errors, []);
             console.log(
                 engine.name(),
                 browser.version(),
-                'passed examples, uploads, downloads, trust, mutations, language and mobile checks',
+                'passed tree, comparison, examples, uploads, downloads, trust, mutations, language and mobile checks',
             );
         } finally {
             await browser.close();

@@ -1,5 +1,14 @@
+import { createInspector } from './inspector.js';
+
 const $ = (id) => document.getElementById(id);
 const paths = {
+    up: 'm6 15 6-6 6 6',
+    right: 'm9 6 6 6-6 6',
+    search: 'M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0m-2 5 6 6',
+    compare: 'M4 8h16l-4-4M20 16H4l4 4',
+    collapse: 'M5 5h14M5 19h14M9 10l3 3 3-3',
+    sheet: 'M5 21V3h9l5 5v13z M14 3v6h5 M9 13h6 M9 17h4',
+    pen: 'M4 16 16 4l4 4L8 20l-5 1z M13 7l4 4 M14 20h7',
     lock: 'M6 10h12v11H6z M8 10V7a4 4 0 1 1 8 0v3 M12 14v3',
     globe: 'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0 M2 12h20 M12 2c-6 6-6 14 0 20 6-6 6-14 0-20',
     layers: 'm12 3 10 5-10 5L2 8z M2 12l10 5 10-5 M2 16l10 5 10-5',
@@ -57,6 +66,7 @@ let de = navigator.language.startsWith('de'),
 const t = (en, ger) => (de ? ger : en);
 const hex = (b) => Array.from(b, (v) => v.toString(16).padStart(2, '0')).join(' ');
 const bytesOf = (input) => (typeof input === 'string' ? encoder.encode(input) : input);
+const inspector = createInspector({ $, el, t, icon, tab });
 function translate() {
     document.documentElement.lang = de ? 'de' : 'en';
     document.querySelectorAll('[data-de]').forEach((node) => {
@@ -153,32 +163,7 @@ function summary(xml) {
 }
 function render() {
     const r = result?.report;
-    const issues = $('findings');
-    issues.replaceChildren();
-    let count = 0;
-    for (const id of ['ts', 'rs']) {
-        const row = r?.[id];
-        if (!row) continue;
-        const label = r.match ? 'TS + RS' : id.toUpperCase();
-        if (id === 'rs' && r.match && !row.errors.length && !row.exportError) break;
-        const entries = [
-            ...row.errors.map((message) => ({ id: id.toUpperCase(), message, role: 'error' })),
-            ...(id === 'rs' && r.match ? [] : row.findings.map((f) => ({ ...f, id: label + ' · ' + f.id }))),
-        ];
-        if (row.exportError)
-            entries.push({ id: id.toUpperCase(), message: row.exportError, role: 'warning' });
-        for (const f of entries) {
-            if (count++ >= 200) continue;
-            const a = el('article', '', f.role);
-            a.append(el('strong', f.id + ' · ' + f.role), el('p', f.message));
-            if (f.location) a.append(el('small', f.location));
-            issues.append(a);
-        }
-    }
-    $('count').textContent = count;
-    if (count > 200)
-        issues.append(el('p', t('See report for all entries.', 'Alle Einträge stehen im Bericht.')));
-    if (!count) issues.append(el('p', t('No findings.', 'Keine Befunde.')));
+    inspector.update(result);
     const signature = r?.ts.signature;
     const warning =
         r?.ts.findings.some((f) => f.role === 'warning') || r?.ts.exportError || r?.rs.exportError;
@@ -203,24 +188,24 @@ function render() {
                 : t('Validation passed', 'Prüfung bestanden');
         detail = r.match
             ? t('Both engines agree', 'Beide Prüfungen stimmen überein')
-            : t('Compare the findings below.', 'Befunde unten vergleichen.');
+            : t('Compare results', 'Ergebnisse vergleichen');
     }
     $('banner').className = tone;
     $('verdict').textContent = title;
     $('summary').textContent = detail;
+    $('summary').disabled = !r;
+    $('summary').title = r ? t('Compare results', 'Ergebnisse vergleichen') : '';
     $('signal').replaceChildren(icon(busy ? 'wait' : tone === 'ok' || tone === 'bad' ? tone : 'info'));
     const table = $('matrix');
     table.replaceChildren();
-    const checks = {
-        format: t('Document format', 'Dokumentformat'),
-        xsd: 'XML Schema',
-        rules: 'Schematron',
-        signature: t('Signature', 'Signatur'),
-        trust: t('Key trust', 'Schlüsselvertrauen'),
-    };
-    for (const [key, label] of Object.entries(checks)) {
+    for (const key of ['format', 'xsd', 'rules', 'signature', 'trust']) {
+        const label = inspector.label(key);
         const tr = el('tr', '');
-        tr.append(el('td', label));
+        const cell = el('td', '');
+        const glyph = { format: 'sheet', xsd: 'code', rules: 'checklist', signature: 'pen', trust: 'key' };
+        cell.append(icon(glyph[key]), label);
+        tr.append(cell);
+        if (r && r.ts[key] !== r.rs[key]) tr.classList.add('disagree');
         for (const id of ['ts', 'rs']) {
             const value = r?.[id][key],
                 td = el('td', '');
@@ -356,7 +341,13 @@ async function run(example, file) {
                     data.report.format,
                 );
             render();
-            tab(data.report.valid ? 'overview' : 'findings');
+            tab(
+                !data.report.match || example === 'decimal'
+                    ? 'comparison'
+                    : data.report.valid
+                      ? 'overview'
+                      : 'findings',
+            );
         };
         worker.postMessage({
             input,
@@ -438,5 +429,9 @@ $('xml').onclick = () => download('certificate.xml', result.canonical, 'applicat
 $('binary').onclick = () => download('certificate.cbor', result.binary, 'application/vnd.ptb.dcc+cbor');
 $('report').onclick = () =>
     download('validation.json', JSON.stringify(result.report, null, 2), 'application/json');
+$('summary').onclick = () => {
+    tab('comparison');
+    $('scope').focus();
+};
 translate();
 run('sample');
