@@ -216,34 +216,86 @@
                     <pre id="hex"></pre>
                 </div>
                 <div id="trust" class="pane" hidden>
-                    <p
-                        data-de="Öffentlichen Schlüssel aus unabhängiger Quelle als SPKI (PEM oder Base64) einfügen. Gilt für alle Signaturen. Keine Zertifikatskettenprüfung."
-                    >
-                        Supply an independent public key as SPKI (PEM or Base64) for all signatures.
-                        Certificate chains are not validated.
-                    </p>
-                    <label
-                        ><span data-de="Verfahren">Algorithm</span>
-                        <select id="algorithm">
-                            <option>ed25519</option>
-                            <option>ed448</option>
-                            <option>p256</option>
-                            <option>p384</option>
-                            <option>p521</option>
-                            <option>ml-dsa-44</option>
-                            <option>ml-dsa-65</option>
-                            <option>ml-dsa-87</option>
-                            <option>mldsa44-ed25519-sha512</option>
-                        </select></label
-                    >
-                    <textarea
-                        id="pin"
-                        aria-label="SPKI"
-                        spellcheck="false"
-                        autocomplete="off"
-                        placeholder="-----BEGIN PUBLIC KEY-----"
-                    ></textarea>
-                    <button id="apply" data-de="Erneut prüfen">Revalidate</button>
+                    <div class="trustGrid">
+                        <section class="trustSettings">
+                            <h3 data-de="Vertrauensquelle">Trust source</h3>
+                            <label
+                                ><span data-de="Prüfverfahren">Verification method</span>
+                                <select id="trustMode">
+                                    <option value="pin" data-de="Öffentlicher Schlüssel">Public key</option>
+                                    <option value="ca" data-de="X.509-Vertrauensanker">
+                                        X.509 trust anchors
+                                    </option>
+                                </select>
+                            </label>
+                            <div id="keySettings">
+                                <p
+                                    data-de="Optionalen SPKI-Schlüssel aus unabhängiger Quelle als PEM oder Base64 eingeben. Gilt für alle Signaturen."
+                                >
+                                    Optional independent SPKI in PEM or Base64. Applies to every signature.
+                                </p>
+                                <label
+                                    ><span data-de="Verfahren">Algorithm</span>
+                                    <select id="algorithm">
+                                        <option>ed25519</option>
+                                        <option>ed448</option>
+                                        <option>p256</option>
+                                        <option>p384</option>
+                                        <option>p521</option>
+                                        <option>ml-dsa-44</option>
+                                        <option>ml-dsa-65</option>
+                                        <option>ml-dsa-87</option>
+                                        <option>mldsa44-ed25519-sha512</option>
+                                    </select></label
+                                >
+                                <textarea
+                                    id="pin"
+                                    aria-label="SPKI"
+                                    spellcheck="false"
+                                    autocomplete="off"
+                                    placeholder="-----BEGIN PUBLIC KEY-----"
+                                ></textarea>
+                            </div>
+                            <div id="caSettings" hidden>
+                                <p
+                                    data-de="Nur unabhängig geprüfte CA-Zertifikate verwenden. Eingebettete Zertifikate dienen nie als Vertrauensanker."
+                                >
+                                    Use independently verified CA certificates. Embedded certificates never
+                                    establish trust on their own.
+                                </p>
+                                <label
+                                    ><span data-de="Vertrauensanker · bis zu 16 PEM-Zertifikate"
+                                        >Trust anchors · up to 16 PEM certificates</span
+                                    >
+                                    <textarea
+                                        id="anchors"
+                                        spellcheck="false"
+                                        autocomplete="off"
+                                        maxlength="1500000"
+                                        placeholder="-----BEGIN CERTIFICATE-----"
+                                    ></textarea>
+                                </label>
+                                <label
+                                    ><span data-de="Prüfzeitpunkt (UTC) · leer für jetzt"
+                                        >Verification time (UTC) · blank for now</span
+                                    >
+                                    <input
+                                        type="datetime-local"
+                                        step="1"
+                                        id="trustTime"
+                                        min="1970-01-01T00:00"
+                                /></label>
+                            </div>
+                            <button id="apply" data-de="Erneut prüfen">Revalidate</button>
+                            <p
+                                class="trustNote"
+                                data-de="Offline-Prüfung. Sperrstatus und Zeitstempel werden nicht geprüft."
+                            >
+                                Offline verification. Revocation and timestamps are not checked.
+                            </p>
+                        </section>
+                        <section id="signerDetails" aria-live="polite"></section>
+                    </div>
                 </div>
             </section>
             <footer>

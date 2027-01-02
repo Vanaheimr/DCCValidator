@@ -25,6 +25,7 @@ const statuses = () => ({
     signature: null,
     trust: null,
     algorithms: [],
+    signers: [],
     findings: [],
     errors: [],
     errorStages: [],
@@ -34,7 +35,20 @@ function issue(row, stage, error) {
     row.errorStages.push(stage);
 }
 
-async function verify(engine, source, cose, pin) {
+async function verify(engine, source, cose, pin, authority) {
+    if (engine === 'rs' && authority) {
+        const bytes = cose ? source : new TextEncoder().encode(source);
+        const r = JSON.parse(
+            rust.verifyCertificatePaths(
+                bytes,
+                cose,
+                empty,
+                JSON.stringify(authority.anchors),
+                BigInt(authority.at),
+            ),
+        );
+        return { ...r, algorithms: r.signers.map((s) => s.algorithm) };
+    }
     if (engine === 'rs') {
         const key = pin ? new rust.TrustedKey(pin.algorithm, b64(pin.text)) : null;
         try {
@@ -47,21 +61,31 @@ async function verify(engine, source, cose, pin) {
     }
     const options = pin
         ? { trustedKeys: [await DCCKey.importSubjectPublicKeyInfo(pin.algorithm, b64(pin.text))] }
-        : { importEmbeddedKey: (alg, bytes) => DCCKey.importSubjectPublicKeyInfo(alg, bytes) };
+        : {
+              certificateTrust: { anchors: authority.anchors.map(b64), at: authority.at },
+              importEmbeddedKey: (alg, bytes) => DCCKey.importSubjectPublicKeyInfo(alg, bytes),
+          };
     const r = await (cose ? DCCMcborSignature : DCCXmlSignature).verify(source, options);
     return {
         integrity: r.integrity === 'valid',
         authenticated: r.authenticated,
         algorithms: r.signers.map((s) => s.algorithm).filter(Boolean),
+        signers: r.signers.map((s) => ({
+            algorithm: s.algorithm,
+            valid: s.integrity === 'valid',
+            path: s.path,
+        })),
         details: r.errors,
         certificate: r.certificate,
     };
 }
 
-async function signature(engine, row, source, cose, pin) {
+async function signature(engine, row, source, cose, pin, authority) {
     let result;
     try {
-        result = await verify(engine, source, cose, null);
+        result = await verify(engine, source, cose, null, authority);
+        for (const signer of result.signers)
+            row.signers.push({ ...signer, format: cose ? 'COSE' : 'XMLDSig' });
         row.signature = row.signature !== false && result.integrity;
         row.algorithms.push(...result.algorithms);
         if (!result.integrity) {
@@ -74,7 +98,10 @@ async function signature(engine, row, source, cose, pin) {
         row.signature = false;
         issue(row, 'signature', message(e));
     }
-    if (pin) {
+    if (authority.required) {
+        row.trust = row.trust !== false && result?.authenticated === true;
+        if (!result?.authenticated) issue(row, 'trust', 'No authenticated path for every signature');
+    } else if (pin) {
         try {
             const trusted = await verify(engine, source, cose, pin);
             row.trust = row.trust !== false && trusted.authenticated;
@@ -86,13 +113,13 @@ async function signature(engine, row, source, cose, pin) {
     return result;
 }
 
-async function inspect(engine, input, format, pin) {
+async function inspect(engine, input, format, pin, authority) {
     const row = statuses();
     const isRust = engine === 'rs';
     let xml, canonical, bytes, signed, root;
     try {
         if (format === 'COSE') {
-            const r = await signature(engine, row, input, true, pin);
+            const r = await signature(engine, row, input, true, pin, authority);
             if (!r?.integrity) return { row };
             xml = isRust ? rust.previewCose(input, empty) : r.certificate.toCanonicalXmlString();
         } else if (format === 'mCBOR') {
@@ -137,8 +164,8 @@ async function inspect(engine, input, format, pin) {
         issue(row, 'rules', message(e));
     }
     // Detect actual XMLDSig elements including arbitrary namespace prefixes.
-    if (signed) await signature(engine, row, xml, false, pin);
-    if (pin && row.signature === null) {
+    if (signed) await signature(engine, row, xml, false, pin, authority);
+    if ((pin || authority.required) && row.signature === null) {
         row.trust = false;
         issue(row, 'trust', 'A key was supplied for an unsigned document');
     }
@@ -162,7 +189,13 @@ async function inspect(engine, input, format, pin) {
     return { row, xml, canonical, bytes, root };
 }
 
-async function run({ input, format, pin, example }) {
+async function run({
+    input,
+    format,
+    pin,
+    example,
+    authority = { anchors: [], at: Math.floor(Date.now() / 1000), required: false },
+}) {
     await wasm;
     if (rust.schemaVersion() !== DCCSchema.SCHEMA_VERSION) throw Error('Different schema versions');
     if (example) {
@@ -186,8 +219,8 @@ async function run({ input, format, pin, example }) {
             }
         }
     }
-    const a = await inspect('ts', input, format, pin);
-    const b = await inspect('rs', input, format, pin);
+    const a = await inspect('ts', input, format, pin, authority);
+    const b = await inspect('rs', input, format, pin, authority);
     const ts = a.row,
         rs = b.row;
     const comparison = compare(a, b);
@@ -196,14 +229,24 @@ async function run({ input, format, pin, example }) {
     const valid =
         match &&
         [ts, rs].every(
-            (r) => r.format && r.xsd && r.rules && r.signature !== false && (!pin || r.trust === true),
+            (r) =>
+                r.format &&
+                r.xsd &&
+                r.rules &&
+                r.signature !== false &&
+                (!(pin || authority.required) || r.trust === true),
         );
     const report = {
         profile: rust.schemaVersion(),
         format,
         match,
         valid,
-        authenticated: ts.trust === true && rs.trust === true,
+        trustSource: authority.required ? 'anchors' : pin ? 'pin' : 'none',
+        verifiedAt: authority.at,
+        authenticated:
+            ts.trust === true &&
+            rs.trust === true &&
+            comparison.checks.every((c) => !['signature', 'algorithms', 'paths'].includes(c.key) || c.same),
         ts,
         rs,
         convertible,

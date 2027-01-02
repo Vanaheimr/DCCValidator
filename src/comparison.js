@@ -55,6 +55,22 @@ export function compare(a, b) {
         rs: rs[key],
         same: JSON.stringify(ts[key]) === JSON.stringify(rs[key]),
     }));
+    if ([ts, rs].some((row) => row.signers?.some((s) => s.path?.certificates.length))) {
+        const paths = (row) =>
+            JSON.stringify(
+                row.signers.map((s) => [
+                    s.format,
+                    s.valid,
+                    s.path?.status,
+                    s.path?.binding,
+                    s.path?.anchor ?? null,
+                    s.path?.certificates.map((c) => c.fingerprint),
+                ]),
+            );
+        const left = paths(ts),
+            right = paths(rs);
+        checks.push({ key: 'paths', ts: left, rs: right, same: left === right });
+    }
     checks.push(
         encoding('xml', a.xml, b.xml),
         encoding('canonical', a.canonical, b.canonical),

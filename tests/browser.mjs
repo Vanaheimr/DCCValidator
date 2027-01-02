@@ -129,6 +129,54 @@ try {
                 });
                 return done();
             };
+            if (process.env.DCC_PATH_CASES) {
+                const { cases, expected } = JSON.parse(readFileSync(process.env.DCC_PATH_CASES, 'utf8'));
+                const paths = await page.evaluate(async (rows) => {
+                    const worker = new Worker('./worker.js', { type: 'module' });
+                    const out = {};
+                    try {
+                        for (const [name, r] of Object.entries(rows)) {
+                            const data = await new Promise((resolve, reject) => {
+                                const timer = setTimeout(() => reject(Error(name + ' timeout')), 60000);
+                                worker.onerror = (e) => reject(Error(e.message));
+                                worker.onmessage = (e) => {
+                                    clearTimeout(timer);
+                                    resolve(e.data);
+                                };
+                                worker.postMessage({
+                                    input: r.xml ?? Uint8Array.from(atob(r.cose), (c) => c.charCodeAt(0)),
+                                    format: r.xml ? 'XML' : 'COSE',
+                                    authority: { at: r.at, anchors: r.anchors, required: true },
+                                });
+                            });
+                            if (data.error) throw Error(data.error);
+                            out[name] = [data.report.ts, data.report.rs].map((row) => [
+                                row.signature,
+                                row.trust,
+                                row.signers[0]?.path?.status ?? null,
+                                row.signers[0]?.path?.binding ?? null,
+                                row.signers[1]?.path?.status ?? null,
+                                data.report.authenticated,
+                            ]);
+                        }
+                        return out;
+                    } finally {
+                        worker.terminate();
+                    }
+                }, cases);
+                for (const [name, [status, , binding]] of Object.entries(expected)) {
+                    const target = [
+                        status !== null,
+                        status === 'trusted' && name !== 'mixed-signers',
+                        status,
+                        status ? binding : null,
+                        name === 'multiple' ? 'trusted' : name === 'mixed-signers' ? 'missing' : null,
+                        status === 'trusted' && name !== 'mixed-signers',
+                    ];
+                    assert.deepEqual(paths[name], [target, target], engine.name() + ' ' + name);
+                }
+                console.log(engine.name(), Object.keys(paths).length, 'CA path cases passed in both engines');
+            }
             if (process.env.DCC_GOLDEN_DIR) {
                 for (const kind of ['input.xml', 'certificate.cbor']) {
                     const load = (fixture) =>
@@ -151,6 +199,35 @@ try {
                     assert.match(await page.innerText('#pairInfo'), /0\.166667/);
                 }
             }
+            const publicPath = JSON.parse(readFileSync('tests/authority.json', 'utf8'));
+            const publicOnly = await upload(publicPath.xml);
+            assert.ok(publicOnly.ts.signature && !publicOnly.authenticated);
+            await page.click('[data-tab=trust]');
+            assert.match(await page.innerText('#signerDetails'), /DCC Lab/);
+            await page.selectOption('#trustMode', 'ca');
+            const pem = (der) => '-----BEGIN CERTIFICATE-----\n' + der + '\n-----END CERTIFICATE-----';
+            await page.fill('#anchors', pem(publicPath.wrong));
+            await page.fill('#trustTime', '2027-01-01T00:00');
+            await page.click('#apply');
+            const denied = await done();
+            assert.ok(denied.match && denied.rs.signature && !denied.ts.trust && !denied.valid);
+            await page.click('[data-tab=trust]');
+            await page.fill('#anchors', pem(publicPath.root));
+            assert.ok(await page.isDisabled('#report'));
+            await page.click('#apply');
+            const accepted = await done();
+            assert.ok(accepted.match && accepted.valid && accepted.authenticated);
+            assert.ok(!JSON.stringify(accepted).includes(publicPath.root));
+            await page.click('[data-tab=trust]');
+            assert.equal(await page.locator('.pathList li').count(), 3);
+            assert.match(await page.innerText('#signerDetails'), /Trusted path/);
+            await page.fill('#trustTime', '2041-01-01T00:00');
+            await page.click('#apply');
+            const expired = await done();
+            assert.ok(!expired.authenticated && expired.ts.signers[0].path.status === 'time');
+            await page.click('#clear');
+            assert.equal(await page.inputValue('#anchors'), '');
+            await page.click('[data-tab=measurements]');
             await page.selectOption('#examples', 'analysis');
             const plot = await done();
             assert.ok(plot.valid && plot.match && plot.convertible);

@@ -20,19 +20,38 @@ Certificate data stays in memory unless you download an export.
 2. Select **Validate** or press Ctrl+Enter. Review both columns for XSD,
    the local 98-rule Schematron profile, signature integrity and key trust.
    Each example signature uses a fresh ephemeral key.
-3. For an authenticated check, select **Key trust**, choose the matching algorithm
-   and paste the independent public SPKI in PEM or Base64. Select **Revalidate**.
-   The same pin must verify every signature. Do not enter a private key.
+3. For authentication, open **Key trust**. Either choose an algorithm and
+   supply the independent public SPKI in PEM or Base64 for every signature,
+   or configure [CA anchors](#offline-x509-certificate-paths). Select
+   **Revalidate**. Do not enter a private key.
 4. Save the JSON report or compare the canonical XML and binary encodings.
    Signed documents that cannot be re-encoded safely retain their original bytes.
    COSE envelopes are never silently exported as unsigned documents.
 
 The report's `valid` covers agreement and the applicable document checks.
 An unsigned certificate or a valid embedded signature can pass with
-`authenticated: false`. A supplied pin is mandatory for authentication.
-A successful profile check does not establish physical correctness,
-accreditation or X.509 path validity. Inputs are limited to 8 MiB and
+`authenticated: false`. Authentication requires an independent key pin
+or CA trust policy. A successful profile check does not establish physical
+correctness or accreditation. Inputs are limited to 8 MiB and
 worker execution to 60 seconds. English and German interfaces are available.
+
+## Offline X.509 certificate paths
+
+In **Key trust → X.509 trust anchors**, paste one to sixteen independent
+PEM CA certificates. Use the current time or specify the UTC verification
+time. Changing the policy clears the previous result. The application never
+imports an embedded root as an anchor. It does not retrieve missing issuers.
+
+**Signature details** shows each algorithm, both engines' verdicts, the
+leaf-first chain, subjects, issuers, validity periods, SHA-256 fingerprints
+and the selected anchor. A valid signature may have an untrusted path.
+Every signer must pass the selected policy, including any inner XML signatures.
+The JSON report keeps path evidence separate from document checks.
+
+XMLDSig verifies the key. Its `KeyInfo` certificate bytes are outside
+the signed reference. COSE authenticates the protected chain (`x5chain`)
+or a protected leaf thumbprint (`x5t`). Revocation and timestamps are
+unchecked. The selected time is no proof of when the document was signed.
 
 ## Document tree and comparison
 
@@ -150,6 +169,7 @@ shows both sets of results and suppresses the shared decision.
 ## Build and test
 
 Use Node.js 26, npm, Git, curl, tar and stable Rust with rustup.
+The standalone build downloads [pinned sources](#library-sources) as needed.
 The first build needs internet access for the pinned sources and tools.
 On x64 Linux and Windows the build checks the wasm-bindgen archive against
 a pinned SHA-256 digest. Elsewhere install `wasm-bindgen-cli 0.2.132` or
@@ -176,14 +196,21 @@ The conformance suite sets `DCC_GOLDEN_DIR=../../vectors/golden` to compare
 all golden measurement projections and replay the calibration and covariance fixtures in XML and mCBOR-DCC in all three
 browsers. Standalone tests use the bundled examples.
 
-CI uses the npm lockfile. Nightly tests the latest published
-`@vanaheimr/dcc`. Both run the comparison and indexing tests, then exercise tree navigation,
+CI uses the npm lockfile. Nightly installs the latest published
+`@vanaheimr/dcc`. See the exception for version 0.7.0 below. Both run the comparison and indexing tests, then exercise tree navigation,
 source links, diagnostics, downloads, key pins, signature mutations and network isolation in all three engines on Linux and Windows.
 
-## Rust source
+## Library sources
 
-The standalone build checks out [the pinned DCC.RS revision](https://github.com/Vanaheimr/DCC.RS/commit/e66a457961a28510a7531e8eeb7434e2f1c3912d)
-under `.build/`. Set `DCC_RS_DIR` to test a local DCC.RS checkout directly.
+The standalone build checks out [DCC.RS](https://github.com/Vanaheimr/DCC.RS/commit/632cd87947e7a0b5fc4a3bcc8bff0fbf351a539f)
+under `.build/`. The npm release 0.7.0 predates the X.509 path API.
+When that version is installed, the browser bundle uses the pinned
+[DCC.TS sources](https://github.com/Vanaheimr/DCC.TS/commit/94abe1aa303c88d0eab5e078c786514812fe7ed5)
+built with their own lockfile. Newer npm releases must supply the API directly.
+
+The conformance suite sets `DCC_RS_DIR` and `DCC_TS_DIR` to its own
+checkouts after building DCC.TS. Set `DCC_PATH_CASES` to the
+public JSON from `python -m tools.certificate_paths` for the extended matrix.
 Compiled WebAssembly is generated during the build.
 
 ## License

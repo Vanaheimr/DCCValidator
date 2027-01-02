@@ -1,4 +1,5 @@
 import { createPlots } from './plots.js';
+import { trustInput, showSigners } from './trust.js';
 import { createLab } from './lab.js';
 import { createInspector } from './inspector.js';
 
@@ -186,6 +187,7 @@ function render() {
     const r = result?.report;
     inspector.update(result);
     lab.update(result);
+    showSigners(r, { $, el, t });
     plots.update(result);
     const signature = r?.ts.signature;
     const warning =
@@ -260,7 +262,9 @@ function render() {
             : r.ts.algorithms.join(', ') +
               ' · ' +
               (r.authenticated
-                  ? t('Trusted key matched.', 'Vertrauensschlüssel stimmt überein.')
+                  ? r.trustSource === 'anchors'
+                      ? t('Trusted certificate paths.', 'Zertifikatspfade bestätigt.')
+                      : t('Trusted key matched.', 'Vertrauensschlüssel stimmt überein.')
                   : t(
                         'Integrity verified. Key trust is unconfirmed.',
                         'Integrität bestätigt. Schlüsselvertrauen ist offen.',
@@ -340,7 +344,8 @@ async function run(example, file) {
         if (bytesOf(input).length > limit) throw Error('Maximum 8 MiB');
         const format = type(input);
         $('format').textContent = format;
-        const text = $('pin').value.trim();
+        const authority = trustInput($, t);
+        const text = authority.required ? '' : $('pin').value.trim();
         if (text.includes('PRIVATE KEY'))
             throw Error(t('Only public keys are accepted.', 'Nur öffentliche Schlüssel verwenden.'));
         if (text && !/^[a-zA-Z0-9+\/=\s-]+$/.test(text)) throw Error('Invalid SPKI');
@@ -379,6 +384,7 @@ async function run(example, file) {
         worker.postMessage({
             input,
             format,
+            authority,
             pin: text ? { text, algorithm: $('algorithm').value } : null,
             example,
         });
@@ -413,14 +419,20 @@ $('examples').onchange = (e) => {
     e.target.value = '';
 };
 $('run').onclick = $('apply').onclick = () => run();
-$('pin').oninput = $('algorithm').onchange = () => {
-    invalidate();
-    render();
-};
+$('pin').oninput =
+    $('algorithm').onchange =
+    $('trustMode').onchange =
+    $('anchors').oninput =
+    $('trustTime').oninput =
+        () => {
+            invalidate();
+            render();
+        };
 $('clear').onclick = () => {
     invalidate();
     fill('', '', 'XML');
-    $('pin').value = '';
+    $('pin').value = $('anchors').value = $('trustTime').value = '';
+    $('trustMode').value = 'pin';
     render();
     tab('overview');
     source.focus();

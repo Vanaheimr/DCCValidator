@@ -16,6 +16,7 @@ export function createInspector({ $, el, t, icon, tab }) {
             signature: t('Signature', 'Signatur'),
             trust: t('Key trust', 'Schlüsselvertrauen'),
             algorithms: t('Algorithms', 'Verfahren'),
+            paths: t('Certificate paths', 'Zertifikatspfade'),
             xml: t('Parsed XML', 'Gelesenes XML'),
             canonical: t('Canonical XML', 'Kanonisches XML'),
             bytes: 'mCBOR-DCC',

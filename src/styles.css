@@ -562,6 +562,116 @@ nav button.active {
     color: #36566c;
     margin-top: 12px;
 }
+.trustGrid {
+    display: grid;
+    grid-template-columns: minmax(290px, 35%) minmax(0, 1fr);
+    gap: 28px;
+    align-items: start;
+}
+.trustGrid h3 {
+    margin-top: 0;
+}
+.trustGrid p {
+    font-size: 14px;
+    line-height: 1.55;
+}
+.trustGrid :is(select, input, textarea) {
+    width: 100%;
+    margin-top: 6px;
+    border: 1px solid #bcccd6;
+    border-radius: 8px;
+    min-height: 38px;
+    padding: 8px;
+    color: var(--ink);
+    background: white;
+}
+#anchors {
+    min-height: 165px;
+    font:
+        13px/1.6 Consolas,
+        monospace;
+    resize: vertical;
+}
+.trustSettings,
+#signerDetails {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+#apply {
+    background: var(--teal);
+    color: white;
+    border-color: var(--teal);
+    margin-top: 8px;
+}
+.trustGrid .trustNote {
+    font-size: 13px;
+    color: var(--muted);
+}
+.pathCard {
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 16px;
+    margin-top: 12px;
+}
+.pathCard h4 {
+    margin: 0 0 12px;
+    font-size: 16px;
+}
+.pathCard p {
+    margin: 5px 0;
+}
+.pathList {
+    list-style: none;
+    padding: 0 0 0 6px;
+    margin: 18px 0 0;
+}
+.pathList li {
+    position: relative;
+    padding-left: 22px;
+    display: grid;
+    gap: 4px;
+    font-size: 13px;
+}
+.pathList li:not(:last-child) {
+    border-left: 2px solid #bdd6d7;
+    padding-bottom: 20px;
+}
+.pathList li::before {
+    content: '';
+    position: absolute;
+    left: -6px;
+    top: 3px;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: #437082;
+    box-shadow: 0 0 0 3px white;
+}
+.pathList small {
+    font-weight: 600;
+    color: var(--muted);
+    font-size: 12px;
+}
+.pathList strong {
+    font-size: 15px;
+}
+.pathList code {
+    font-size: 12px;
+    overflow-wrap: anywhere;
+    white-space: normal;
+}
+.pathOk {
+    color: #006959;
+}
+.pathList .pathOk::before {
+    background: var(--teal);
+}
+@media (max-width: 850px) {
+    .trustGrid {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 18px;
+    }
+}
 #trust label {
     display: block;
     margin: 12px 0;
