@@ -76,6 +76,7 @@ export function measurements(tree, report, full = new Map()) {
             low: pair[0],
             high: pair[1],
             kind,
+            standard: limits ? get(kind === 'coverageInterval' ? 'standardUnc' : 'valueStandardMU') : '',
             magnitude: limits ? '' : magnitude,
             k: get('coverageFactor'),
             p: get('coverageProbability'),

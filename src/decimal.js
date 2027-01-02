@@ -12,9 +12,9 @@ export function format(n, scale) {
     const digits = (n < 0n ? -n : n).toString().padStart(scale + 1, '0');
     return (n < 0n ? '-' : '') + (scale ? digits.slice(0, -scale) + '.' + digits.slice(-scale) : digits);
 }
-export function bounds(raw, width) {
-    const d = decimal(raw),
-        u = decimal(width);
+export function bounds(raw, width, limit = 128) {
+    const d = decimal(raw, limit),
+        u = decimal(width, limit);
     if (!d || !u || u.n < 0n) return null;
     const s = Math.max(d.scale, u.scale);
     return [format(scaled(d, s) - scaled(u, s), s), format(scaled(d, s) + scaled(u, s), s)];

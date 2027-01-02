@@ -168,7 +168,7 @@ try {
             assert.equal(await page.locator('.whisker').count(), 0);
             await page.press('#pointIndex', 'ArrowLeft');
             assert.match(await page.textContent('#readingInfo'), /1\.500 V/);
-            await page.click('#readingInfo button');
+            await page.click('#readingInfo button:not(#explorePoint)');
             assert.match(await page.innerText('#selection'), /-0\.200 -0\.100/);
             assert.equal(await page.locator('.heatCell').count(), 25);
             await page.click('[data-cell="0-2"]');
@@ -183,6 +183,55 @@ try {
             await page.selectOption('#measureY', '0');
             await page.selectOption('#measureX', '1');
             assert.match(await page.innerText('.chartPanel h3'), /Calibration curve/);
+            const calculated = async () => {
+                await page.waitForSelector('#labAgreement, #labOutput [role=alert]', { timeout: 75000 });
+                assert.equal(
+                    await page.locator('#labAgreement.agree').count(),
+                    1,
+                    await page.innerText('#labOutput'),
+                );
+            };
+            await page.click('[data-tab=lab]');
+            await calculated();
+            const counts = await page
+                .locator('#distribution .bin')
+                .evaluateAll((nodes) => nodes.map((n) => Number(n.dataset.count)));
+            assert.equal(counts.length, 40);
+            assert.equal(
+                counts.reduce((x, y) => x + y),
+                1000,
+            );
+            assert.match(await page.innerText('.labSummary'), /0\.4472136/);
+            assert.match(await page.innerText('.labSummary'), /0\.4516601/);
+            assert.equal(await page.getAttribute('#labDecision', 'data-status'), 'pass');
+            await page.fill('#lab-value', '801.80');
+            assert.equal(await page.locator('#labDecision').count(), 0);
+            await page.selectOption('#lab-rule', 'nonBinary');
+            await page.fill('#rho-0-1', '0,5');
+            await page.selectOption('#lab-interval', 'shortest');
+            await page.click('#calculate');
+            await calculated();
+            assert.equal(await page.getAttribute('#labDecision', 'data-status'), 'conditionalPass');
+            assert.match(await page.innerText('.labSummary'), /0\.5291503/);
+            await page.fill('#lab-guard', '2');
+            await page.click('#calculate');
+            assert.match(await page.innerText('#labOutput [role=alert]'), /no acceptance range/);
+            assert.equal(await page.locator('#labDecision').count(), 0);
+            await page.click('#addPart');
+            assert.equal(await page.locator('.labCorrelations input').count(), 3);
+            await page.locator('.removePart').last().click();
+            assert.equal(await page.inputValue('#rho-0-1'), '0.5');
+            await page.click('[data-tab=measurements]');
+            await page.click('[data-point="3"]');
+            await page.click('#explorePoint');
+            assert.equal(await page.inputValue('#lab-value'), '0.270');
+            assert.equal(await page.inputValue('#part-0-u'), '0.015');
+            assert.equal(await page.inputValue('#lab-lower'), '');
+            assert.equal(await page.inputValue('#lab-upper'), '');
+            await page.click('#calculate');
+            await calculated();
+            assert.equal(await page.locator('#labDecision').count(), 0);
+            assert.deepEqual(await done(), plot);
             const analysis = readFileSync('dist/analysis.xml', 'utf8');
             const invalid = await upload(analysis.replace('0.021', '0.111'));
             assert.ok(!invalid.valid && invalid.ts.findings.some((f) => f.id === 'COV-SYMMETRY'));
@@ -200,7 +249,7 @@ try {
                 await page.click('[data-tab=measurements]');
                 assert.equal(await page.locator('.heatCell').count(), 25);
                 assert.equal(await page.locator('.dot').count(), 7);
-                await page.click('#readingInfo button');
+                await page.click('#readingInfo button:not(#explorePoint)');
                 assert.match(await page.innerText('#selection'), /-0\.200 -0\.100/);
             }
             await page.selectOption('#examples', 'decimal');
@@ -304,11 +353,22 @@ try {
             await page.click('#correlation');
             assert.match(await page.innerText('#pairInfo'), /Paar.*0\.240281/);
             assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+            await page.click('[data-tab=lab]');
+            await calculated();
+            assert.equal(await page.innerText('#labDecision'), 'Bestanden');
+            await page.selectOption('#lab-guardType', 'expanded');
+            await page.fill('#lab-guard', '1');
+            await page.fill('#lab-value', '801,50');
+            await page.click('#calculateBelow');
+            await calculated();
+            assert.equal(await page.innerText('#labDecision'), 'Nicht bestanden');
+            assert.match(await page.innerText('.zoneLegend'), /Schutzband 0\.8944272 V/);
+            assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
             assert.deepEqual(errors, []);
             console.log(
                 engine.name(),
                 browser.version(),
-                'passed plots, matrices, tree, comparison, examples, uploads, downloads, trust, mutations, language and mobile checks',
+                'passed GUM, Monte Carlo, decisions, plots, matrices, tree, comparison, examples, uploads, downloads, trust, mutations, language and mobile checks',
             );
         } finally {
             await browser.close();

@@ -1459,3 +1459,432 @@ footer {
         font-size: 11px;
     }
 }
+
+/* Local uncertainty and decision scenarios */
+.labLine {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+.labHeader {
+    padding: 0 0 16px;
+    border-bottom: 1px solid var(--line);
+    margin-bottom: 20px;
+}
+.labLine h3 {
+    font-size: 21px;
+}
+.labLine svg {
+    width: 17px;
+    height: 17px;
+}
+.labHint {
+    color: var(--muted);
+    font-size: 13px;
+}
+.labHeader .labHint {
+    border-left: 1px solid var(--line);
+    padding-left: 12px;
+}
+#resetLab {
+    margin-left: auto;
+}
+.labRun {
+    background: var(--teal);
+    color: white;
+    border-color: var(--teal);
+}
+.labRun:hover {
+    background: #00645e;
+}
+.labForm,
+.labForm label {
+    grid-template-columns: minmax(0, 1fr);
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+#calculateBelow {
+    display: none;
+}
+#labOutput {
+    overflow-wrap: anywhere;
+}
+.labGrid {
+    display: grid;
+    grid-template-columns: minmax(330px, 36%) minmax(0, 1fr);
+    gap: 24px;
+}
+.labForm {
+    min-width: 0;
+    display: grid;
+    gap: 12px;
+    border-right: 1px solid var(--line);
+    padding-right: 22px;
+    align-content: start;
+}
+.labPair,
+.labCorrelations {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+}
+.labCorrelations label:only-child {
+    grid-column: span 2;
+}
+.labForm label,
+.labForm h4 {
+    display: grid;
+    gap: 4px;
+    font-size: 13px;
+    font-weight: 650;
+    margin: 0;
+    align-content: end;
+}
+.labForm input,
+.labForm select {
+    width: 100%;
+    min-width: 0;
+    min-height: 36px;
+    border: 1px solid #c5d5df;
+    border-radius: 6px;
+    color: var(--ink);
+    font:
+        400 14px 'Segoe UI',
+        sans-serif;
+    padding: 6px 9px;
+    background: white;
+    font-variant-numeric: tabular-nums;
+}
+.labForm h4 {
+    border-top: 1px solid var(--line);
+    padding-top: 10px;
+    font-size: 15px;
+}
+.budgetBox {
+    border: 1px solid #cddbe3;
+    border-radius: 7px;
+    overflow: hidden;
+}
+.budgetRow {
+    display: grid;
+    grid-template-columns: minmax(0, 1.3fr) repeat(2, minmax(0, 1fr)) 25px;
+    align-items: center;
+    gap: 7px;
+    padding: 5px 8px;
+    border-bottom: 1px solid var(--line);
+}
+.budgetTitle {
+    font-weight: 600;
+    background: #eff5f8;
+    font-size: 12px;
+    padding-block: 9px;
+}
+.removePart {
+    padding: 0;
+    font-size: 20px;
+    background: none;
+    border: 0;
+    min-height: 30px;
+    color: var(--muted);
+}
+#addPart {
+    margin: 4px 10px;
+    text-decoration: none;
+}
+#labOutput {
+    min-width: 0;
+}
+.labEmpty {
+    display: grid;
+    gap: 14px;
+    justify-items: center;
+    align-content: center;
+    min-height: 280px;
+    color: var(--muted);
+    text-align: center;
+    padding: 24px;
+}
+.labLine .agree,
+.labLine .conflict {
+    font-size: 13px;
+    margin-left: auto;
+}
+#lab .agree {
+    color: #006959;
+}
+#lab .conflict {
+    color: #a12739;
+}
+.distribution {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(130px, 24%);
+    align-items: center;
+    margin: 15px 0;
+}
+.distribution svg,
+.decisionScale {
+    width: 100%;
+    display: block;
+    overflow: visible;
+}
+.distribution text,
+.decisionScale text {
+    font:
+        13px 'Segoe UI',
+        sans-serif;
+    fill: var(--ink);
+}
+.bin {
+    fill: #00887d;
+}
+.bin:hover {
+    fill: #0a4456;
+}
+.coverageMark {
+    stroke: var(--teal);
+    stroke-width: 2;
+    stroke-dasharray: 6 6;
+}
+.meanMark {
+    stroke: var(--ink);
+    stroke-width: 1.75;
+}
+.distributionKey {
+    font-size: 13px;
+    display: grid;
+    gap: 16px;
+}
+.distributionKey span,
+.distributionKey strong {
+    display: block;
+}
+.distributionKey span {
+    color: var(--muted);
+}
+.distributionKey span::before {
+    content: '';
+    display: inline-block;
+    width: 15px;
+    margin-right: 6px;
+    border-bottom: 2px solid currentColor;
+    vertical-align: middle;
+}
+.distributionKey .frequency span::before {
+    border-bottom: 10px solid #00887d;
+}
+.distributionKey .coverage span::before {
+    border-bottom: 2px dashed var(--teal);
+}
+.labSummary {
+    width: 100%;
+    margin: 0;
+    border-collapse: collapse;
+    font-variant-numeric: tabular-nums;
+}
+.labSummary :is(th, td),
+.labSummary :is(th, td):first-child {
+    border: 1px solid #d5e0e7;
+    height: auto;
+    padding: 10px;
+    width: auto;
+    text-align: left;
+}
+.labSummary th {
+    font-size: 13px;
+    background: #eff5f8;
+    color: var(--ink);
+    font-weight: 600;
+}
+.labSummary td {
+    font-weight: 400;
+}
+.labSummary td:first-child {
+    width: 23%;
+}
+.decisionPanel {
+    margin-top: 22px;
+    padding-top: 20px;
+    border-top: 1px solid var(--line);
+}
+.decision {
+    padding: 4px 14px;
+    border-radius: 6px;
+    color: #764702;
+    background: #fff0c8;
+}
+.decision.pass {
+    background: #d7f6e8;
+    color: #006349;
+}
+.decision.fail {
+    background: #fde1e0;
+    color: #a02836;
+}
+.decision.noFail,
+.decision.noPass {
+    background: #e5edf1;
+    color: var(--ink);
+}
+.decisionScale {
+    margin: 20px auto 10px;
+}
+.decisionScale text {
+    font-size: 15px;
+    font-weight: 500;
+}
+#lab .accept {
+    fill: #a5e5d7;
+    background: #a5e5d7;
+}
+#lab .guardZone {
+    fill: #ffdc91;
+    background: #ffdc91;
+}
+#lab .conditional {
+    fill: #f4ae80;
+    background: #f4ae80;
+}
+#lab .outside {
+    fill: #f8bcbd;
+    background: #f8bcbd;
+}
+.uncertaintyMark {
+    stroke: #0e2943;
+    stroke-width: 3;
+    fill: none;
+}
+#lab .estimateMark {
+    fill: #0e2943;
+    background: #0e2943;
+}
+.zoneLegend,
+.zoneLegend span {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+}
+.zoneLegend {
+    gap: 8px 18px;
+    font-size: 13px;
+    margin: 10px 0;
+}
+.zoneLegend span {
+    gap: 6px;
+}
+.zoneLegend i {
+    width: 16px;
+    height: 11px;
+    border-radius: 3px;
+}
+.labDetails {
+    margin-top: 22px;
+    font-size: 13px;
+    padding: 12px 0;
+    border-top: 1px solid var(--line);
+}
+.labDetails summary {
+    color: var(--teal);
+    cursor: pointer;
+    font-weight: 600;
+}
+.labDetails pre {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    max-height: 360px;
+    overflow: auto;
+    background: #f3f7f9;
+    padding: 14px;
+}
+@media (max-width: 1120px) {
+    .distribution {
+        grid-template-columns: 1fr;
+    }
+    .distributionKey {
+        grid-template-columns: auto auto 1fr;
+        gap: 8px;
+    }
+    .labHeader .labHint {
+        order: 3;
+        flex-basis: 100%;
+        padding: 0;
+        border: 0;
+    }
+}
+@media (max-width: 950px) {
+    .labGrid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+    .labForm {
+        border: 0;
+        padding: 0;
+    }
+    #labOutput {
+        border-top: 1px solid var(--line);
+        padding-top: 16px;
+    }
+    #lab .labHeader {
+        padding: 8px 0;
+    }
+    #calculateBelow {
+        display: flex;
+        justify-content: center;
+    }
+    #calculateBelow svg {
+        width: 17px;
+        height: 17px;
+    }
+}
+@media (max-width: 620px) {
+    #lab {
+        overflow: visible;
+    }
+    nav button[data-tab='lab'] {
+        grid-column: span 2;
+    }
+    .labHeader h3 {
+        flex-basis: 100%;
+        font-size: 18px;
+    }
+    .labHeader button {
+        flex: 1;
+        padding: 0 6px;
+    }
+    .labHeader {
+        gap: 6px;
+    }
+    .labLine .agree,
+    .labLine .conflict {
+        margin: 0;
+    }
+    .labForm input,
+    .labForm select {
+        font-size: 16px;
+    }
+    .labSummary :is(th, td),
+    .labSummary :is(th, td):first-child {
+        font-size: 12px;
+        padding: 7px 4px;
+        overflow-wrap: anywhere;
+        word-break: normal;
+    }
+    .distributionKey {
+        grid-template-columns: auto 1fr;
+    }
+    .distributionKey .coverage {
+        grid-column: 1/-1;
+    }
+    .distribution text {
+        font-size: 17px;
+    }
+    .decisionScale text {
+        font-size: 21px;
+    }
+    .budgetTitle {
+        font-size: 11px;
+    }
+    .budgetRow {
+        gap: 4px;
+        grid-template-columns: repeat(3, minmax(0, 1fr)) 20px;
+    }
+}

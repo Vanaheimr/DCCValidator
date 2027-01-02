@@ -107,6 +107,46 @@ matrix cells per document, within the tree limit. Use the slider to move
 through windows of up to 160 points. Non-finite readings, unsupported decimal
 widths and incomplete data can produce a partial view.
 
+## Uncertainty and conformity laboratory
+
+Open **Laboratory** for a reproducible 800 V example, or select a scalar point
+under **Measurements** and choose **Open in lab**. The latter copies the reading
+and its unit. It uses a reported standard uncertainty when available, or
+divides an expanded uncertainty by its coverage factor if the result fits
+exactly in 18 decimal places. Check the inputs and fill in missing values.
+Imported points start without tolerance limits. The scenario stays local
+and leaves the certificate, verdict, trust checks and JSON report unchanged.
+
+1. Enter one to six standard uncertainties in the reading's unit, signed
+   sensitivities and pairwise correlations. The model is
+   `Y = y + Σ cᵢ Xᵢ`, where the inputs are jointly normal deviations with
+   mean zero. The budget and correlations are scenario assumptions.
+2. Set the GUM coverage factor `k` separately from the Monte Carlo coverage
+   probability (90%, 95% or 99%). Choose a symmetric or shortest interval,
+   1,000, 5,000 or 10,000 trials and a seed. Select **Calculate**.
+   The histogram shows the DCC.TS draws. The table compares `y ± k u` with
+   the sampled interval. Expand the details for both engines' results and
+   the allocated variance of each component.
+3. Optionally enter two tolerance limits and a non-negative guard width
+   `w`, either fixed or `r × U`. For the multiplier both engines use GUM
+   expanded uncertainty `U` rounded to 12 significant digits. The acceptance
+   limits move inward by `w` on each side and must stay distinct.
+   The marker shows the estimate and the whisker shows `±U`. The decision
+   uses the estimate, the limits and the chosen rule.
+
+Binary decisions include both acceptance limits. **pass / noPass** and
+**fail / noFail** report only the selected conclusion or its absence.
+With a positive guard, the non-binary rule gives a conditional pass from
+each acceptance limit through the corresponding tolerance limit, and a
+conditional fail outside tolerance up to one guard width beyond it.
+
+Each calculation runs both engines in a disposable worker with a 60-second
+timeout. Editing a field cancels pending work and clears stale results.
+The comparison requires exact agreement on variance and decision status
+and compares standard and expanded uncertainties, variance allocations,
+Monte Carlo mean and interval endpoints to 12 significant digits. A mismatch
+shows both sets of results and suppresses the shared decision.
+
 ## Build and test
 
 Use Node.js 26, npm, Git, curl, tar and stable Rust with rustup.

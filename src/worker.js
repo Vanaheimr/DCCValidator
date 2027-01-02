@@ -11,6 +11,7 @@ import { DCCKey } from '@vanaheimr/dcc/crypto';
 import init, * as rust from './dcc.js';
 import { compare } from './comparison.js';
 import { measurements } from './measurements.js';
+import { calculate } from './lab-compute.js';
 import { indexDocument } from './document.js';
 
 const wasm = init();
@@ -232,6 +233,11 @@ async function run({ input, format, pin, example }) {
 }
 onmessage = async ({ data }) => {
     try {
+        if (data.lab) {
+            await wasm;
+            postMessage(calculate(data.lab, rust));
+            return;
+        }
         postMessage(await run(data));
     } catch (e) {
         postMessage({ error: message(e) });

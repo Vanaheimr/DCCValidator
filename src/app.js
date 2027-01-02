@@ -1,8 +1,10 @@
 import { createPlots } from './plots.js';
+import { createLab } from './lab.js';
 import { createInspector } from './inspector.js';
 
 const $ = (id) => document.getElementById(id);
 const paths = {
+    lab: 'M8 3h8M10 3v7L4 19q-1 2 2 2h12q3 0 2-2l-6-9V3M8 14h8',
     plot: 'M6 17a2 2 0 1 1-4 0 2 2 0 1 1 4 0M5 15l4-6m4 0 3 2m3-1 2-5M13 7a2 2 0 1 1-4 0 2 2 0 1 1 4 0M20 12a2 2 0 1 1-4 0 2 2 0 1 1 4 0',
     plus: 'M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0m-2 5 6 6M7 10h6m-3 3V7',
     minus: 'M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0m-2 5 6 6M7 10h6',
@@ -72,7 +74,19 @@ const t = (en, ger) => (de ? ger : en);
 const hex = (b) => Array.from(b, (v) => v.toString(16).padStart(2, '0')).join(' ');
 const bytesOf = (input) => (typeof input === 'string' ? encoder.encode(input) : input);
 const inspector = createInspector({ $, el, t, icon, tab });
-const plots = createPlots({ $, el, t, icon, open: inspector.open });
+const lab = createLab({ $, el, t, icon });
+const plots = createPlots({
+    $,
+    el,
+    t,
+    icon,
+    open: inspector.open,
+    explore: (series, point) => {
+        lab.select(series, point);
+        tab('lab');
+        $('lab').parentElement.scrollIntoView();
+    },
+});
 function translate() {
     document.documentElement.lang = de ? 'de' : 'en';
     document.querySelectorAll('[data-de]').forEach((node) => {
@@ -97,6 +111,7 @@ $('lang').onclick = () => {
 };
 function tab(id) {
     document.querySelectorAll('.pane').forEach((p) => (p.hidden = p.id !== id));
+    if (id === 'lab') lab.show();
     document.querySelectorAll('[data-tab]').forEach((b) => {
         b.classList.toggle('active', b.dataset.tab === id);
         b.setAttribute('aria-pressed', String(b.dataset.tab === id));
@@ -170,6 +185,7 @@ function summary(xml) {
 function render() {
     const r = result?.report;
     inspector.update(result);
+    lab.update(result);
     plots.update(result);
     const signature = r?.ts.signature;
     const warning =

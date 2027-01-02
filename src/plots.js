@@ -17,7 +17,7 @@ const units = new Map(
         '\\milli\\volt\\tothe{2}': 'mV²',
     }),
 );
-const unit = (v) => units.get(v) || v;
+export const unit = (v) => units.get(v) || v;
 const clip = (s, n) => (s.length > n ? s.slice(0, n - 1) + '…' : s);
 const windowSize = 160;
 function compactNumber(raw) {
@@ -45,7 +45,7 @@ function ticks(model, count) {
         : Array.from({ length: count + 1 }, (_, i) => model.tick(i, count));
 }
 
-export function createPlots({ $, el, t, icon, open }) {
+export function createPlots({ $, el, t, icon, open, explore }) {
     const pane = $('measurements');
     let current, series, matrices, yIndex, xIndex, index, zoom, showIntervals, mIndex, row, col, rho;
     const title = (s, i) => s.label || t('Series ', 'Messreihe ') + (i + 1);
@@ -362,6 +362,11 @@ export function createPlots({ $, el, t, icon, open }) {
         range.title = where;
         if (count < n) details.unshift([t('Point', 'Punkt'), where]);
         detail($('readingInfo'), details, p.node);
+        if (!y.component) {
+            const launch = button(t('Open in lab', 'Im Labor öffnen'), () => explore(yIndex, index), 'link');
+            launch.id = 'explorePoint';
+            $('readingInfo').append(launch);
+        }
     }
 
     function matrix(section) {
